@@ -161,8 +161,9 @@ func TestMuseResumableSession_ReadsExport(t *testing.T) {
 }
 
 // TestMuseResumableSession_RealCLI drives the installed muse with the
-// offline echo provider: a never-prompted session must not be resumable.
-// Skipped when muse is not installed.
+// offline echo provider: a prompted session is resumable and an empty
+// workspace is not (the never-prompted case needs a TUI and is covered by
+// the fake-CLI table). Skipped when muse is not installed.
 func TestMuseResumableSession_RealCLI(t *testing.T) {
 	if _, err := exec.LookPath("muse"); err != nil {
 		t.Skip("muse not installed")
