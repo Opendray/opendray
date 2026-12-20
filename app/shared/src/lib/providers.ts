@@ -21,6 +21,7 @@ const palette: Record<string, Omit<ProviderVisual, 'letter'>> = {
   codex: { bg: 'bg-emerald-600', fg: 'text-white', name: 'Codex' },
   shell: { bg: 'bg-slate-600', fg: 'text-white', name: 'Shell' },
   grok: { bg: 'bg-neutral-900', fg: 'text-white', name: 'Grok' },
+  muse: { bg: 'bg-blue-600', fg: 'text-white', name: 'Muse Code' },
 }
 
 const fallback: Omit<ProviderVisual, 'letter'> = {

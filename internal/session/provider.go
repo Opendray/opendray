@@ -397,6 +397,25 @@ func GrokContinueFromContext(ctx context.Context) bool {
 	return v
 }
 
+// museResumeSessionCtxKey carries the muse session UUID a spawn should
+// resume (`muse resume <uuid>`) instead of starting fresh. Set by the
+// manager ONLY on restart (reactivate), after museResumableSession found a
+// prompted session for the work dir — never on a fresh spawn, which would
+// hijack an unrelated prior conversation in a reused cwd.
+type museResumeSessionCtxKey struct{}
+
+// WithMuseResumeSession marks the context so the muse adapter emits
+// `resume <id>`.
+func WithMuseResumeSession(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, museResumeSessionCtxKey{}, id)
+}
+
+// MuseResumeSessionFromContext returns the muse session UUID to resume, or "".
+func MuseResumeSessionFromContext(ctx context.Context) string {
+	v, _ := ctx.Value(museResumeSessionCtxKey{}).(string)
+	return v
+}
+
 // grokResumeSessionCtxKey carries the grok session UUID an account-switched
 // grok session should resume, so the adapter emits `--resume <id>` (the
 // session dir was just copied into the new account's GROK_HOME). Explicit

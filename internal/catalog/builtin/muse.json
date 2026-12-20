@@ -1,0 +1,135 @@
+{
+  "$schema": "https://opendray.dev/schemas/manifest-v2.json",
+  "id": "muse",
+  "displayName": "Muse Code",
+  "displayName_zh": "Muse Code",
+  "description": "Meta Muse Code CLI (muse) — agentic coding TUI driven by Muse Spark models, with subagents, skills, sandbox, and native MCP",
+  "description_zh": "Meta Muse Code CLI（muse）—— 由 Muse Spark 模型驱动的智能编码 TUI，支持子智能体、skills、沙盒与原生 MCP",
+  "icon": "🎼",
+  "version": "1.0.0",
+  "kind": "cli",
+  "executable": "muse",
+  "modelFlag": "--model",
+  "knownModels": [
+    "muse-wonder-1.0",
+    "muse-ember-1.1",
+    "muse-ember-1.0",
+    "muse-spark-1.3",
+    "muse-spark-1.2"
+  ],
+  "capabilities": {
+    "supportsResume": true,
+    "supportsStream": true,
+    "supportsImages": true,
+    "supportsMcp": true
+  },
+  "configSchema": [
+    {
+      "key": "authNote",
+      "label": "Installation",
+      "label_zh": "安装",
+      "type": "note",
+      "group": "auth",
+      "description": "Install the CLI on the gateway host as the opendray user with `curl -fsSL https://dev.meta.ai/install.sh | bash`. It installs to ~/.local/bin/muse and keeps itself updated; make sure that directory is on the daemon's PATH, or set Command Path below. Authenticate with a Meta API key (below, or META_API_KEY in the daemon environment), or run `muse login` / `muse auth set --api-key-stdin` once as the opendray user.",
+      "description_zh": "以 opendray 用户身份在网关主机上运行 `curl -fsSL https://dev.meta.ai/install.sh | bash` 安装 CLI。它会安装到 ~/.local/bin/muse 并自动更新；请确保该目录在守护进程的 PATH 中，或在下方设置命令路径。认证方式：Meta API 密钥（下方填写，或在守护进程环境中设置 META_API_KEY），或以 opendray 用户身份运行一次 `muse login` / `muse auth set --api-key-stdin`。"
+    },
+    {
+      "key": "authType",
+      "label": "Authentication",
+      "label_zh": "认证",
+      "type": "select",
+      "group": "auth",
+      "options": ["env", "custom"],
+      "default": "env",
+      "description": "env = use META_API_KEY from the system, else the key stored by `muse auth set` / `muse login`; custom = use the key below",
+      "description_zh": "env = 使用系统中的 META_API_KEY，否则使用 `muse auth set` / `muse login` 保存的凭据；custom = 使用下方自定义密钥"
+    },
+    {
+      "key": "apiKey",
+      "label": "API Key",
+      "label_zh": "API 密钥",
+      "type": "secret",
+      "group": "auth",
+      "envVar": "META_API_KEY",
+      "dependsOn": "authType",
+      "dependsVal": "custom"
+    },
+    {
+      "key": "bypassPermissions",
+      "label": "Bypass Permissions",
+      "label_zh": "跳过权限检查",
+      "type": "boolean",
+      "group": "runtime",
+      "default": false,
+      "cliFlag": "--yolo",
+      "description": "Disable approval prompts and the sandbox and trust the workspace — full autonomous mode",
+      "description_zh": "关闭审批提示与沙盒并信任工作区 —— 完全自主模式"
+    },
+    {
+      "key": "approvalMode",
+      "label": "Approval Mode",
+      "label_zh": "审批模式",
+      "type": "select",
+      "group": "runtime",
+      "options": ["untrusted", "on-request", "never"],
+      "description": "untrusted = review every shell stage without an allow rule · on-request = ask for risky actions (Muse default) · never = never ask",
+      "description_zh": "untrusted = 未命中允许规则的 shell 阶段都需审核 · on-request = 高风险操作时询问（Muse 默认）· never = 从不询问",
+      "cliFlag": "--approval-mode",
+      "cliValue": true
+    },
+    {
+      "key": "disableSandbox",
+      "label": "Disable Sandbox",
+      "label_zh": "禁用沙盒",
+      "type": "boolean",
+      "group": "runtime",
+      "default": false,
+      "cliFlag": "--disable-sandbox",
+      "description": "Run shell commands without the bubblewrap sandbox. Required on hosts without unprivileged user namespaces (e.g. LXC containers), where Muse otherwise refuses every shell command.",
+      "description_zh": "不使用 bubblewrap 沙盒运行 shell 命令。在不支持非特权用户命名空间的主机（如 LXC 容器）上必须开启，否则 Muse 会拒绝所有 shell 命令。"
+    },
+    {
+      "key": "trustWorkspace",
+      "label": "Trust Workspace",
+      "label_zh": "信任工作区",
+      "type": "boolean",
+      "group": "runtime",
+      "default": false,
+      "cliFlag": "--trust-workspace",
+      "description": "Trust the session workspace for the run (loads its AGENTS.md, skills, hooks and .mcp.json) without the first-run trust prompt. Trust is not saved.",
+      "description_zh": "本次运行信任会话工作区（加载其 AGENTS.md、skills、hooks 与 .mcp.json），跳过首次信任提示。不会保存信任。"
+    },
+    {
+      "key": "command",
+      "label": "Command Path",
+      "label_zh": "命令路径",
+      "type": "string",
+      "group": "advanced",
+      "placeholder": "muse"
+    },
+    {
+      "key": "extraArgs",
+      "label": "Extra CLI Args",
+      "label_zh": "额外 CLI 参数",
+      "type": "args",
+      "group": "advanced"
+    },
+    {
+      "key": "skills_disabled",
+      "label": "Disable opendray skills",
+      "label_zh": "禁用 opendray skills",
+      "type": "boolean",
+      "group": "advanced",
+      "default": false,
+      "description": "Skip injecting the opendray skill index + memory guidance. Left off (default), opendray passes them to Muse as a per-run developer prompt (-c run.developer_prompt); nothing is written to disk.",
+      "description_zh": "不注入 opendray skill 索引与记忆引导。默认关闭时 opendray 通过本次运行的开发者提示（-c run.developer_prompt）传给 Muse，不写入磁盘。"
+    }
+  ],
+  "ui": {
+    "activityBar": {
+      "id": "muse",
+      "icon": "🎼",
+      "title": "Muse Code"
+    }
+  }
+}

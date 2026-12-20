@@ -23,6 +23,7 @@ const BYPASS_FLAGS: Record<string, string[]> = {
   codex: ['--dangerously-bypass-approvals-and-sandbox'],
   antigravity: ['--dangerously-skip-permissions'],
   opencode: ['--dangerously-skip-permissions'],
+  muse: ['--yolo'],
 }
 
 interface Props {

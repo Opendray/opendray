@@ -199,7 +199,7 @@ type Config struct {
 	Task         TaskKind   `json:"task"`
 	Kind         WorkerKind `json:"kind"`
 	SummarizerID string     `json:"summarizer_id"` // when Kind==WorkerSummarizer; "" → registry default
-	ProviderID   string     `json:"provider_id"`   // when Kind==WorkerAgent: claude|codex|antigravity|grok|opencode
+	ProviderID   string     `json:"provider_id"`   // when Kind==WorkerAgent: claude|codex|antigravity|grok|opencode|muse
 	AccountID    string     `json:"account_id"`    // multi-account pin (claude|antigravity); "" → CLI's default account
 	// Model pins the agent CLI's model (`claude --model …` /
 	// `agy --model …`) so cheap chores run on cheap models
@@ -227,10 +227,10 @@ func (c Config) Valid() error {
 	case WorkerAgent:
 		// Must match AgentWorker.Run's headless provider switch.
 		switch c.ProviderID {
-		case "claude", "codex", "antigravity", "grok", "opencode":
+		case "claude", "codex", "antigravity", "grok", "opencode", "muse":
 			return nil
 		default:
-			return errors.New("memory worker: agent provider_id required (claude, codex, antigravity, grok, or opencode)")
+			return errors.New("memory worker: agent provider_id required (claude, codex, antigravity, grok, opencode, or muse)")
 		}
 	default:
 		return errors.New("memory worker: invalid kind")
