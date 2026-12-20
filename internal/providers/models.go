@@ -109,20 +109,33 @@ func museModels(ctx context.Context) []ModelOption {
 	if museModelsCache != nil && time.Since(museModelsAt) < museModelsTTL {
 		return append([]ModelOption(nil), museModelsCache...)
 	}
+	if museModelsFailed != nil && time.Since(museModelsFailedAt) < museModelsRetry {
+		return append([]ModelOption(nil), museModelsFailed...)
+	}
 	opts := museModelLister(ctx)
 	if len(opts) > 1 {
 		museModelsCache, museModelsAt = opts, time.Now()
+		museModelsFailed = nil
 		return append([]ModelOption(nil), opts...)
 	}
-	return append(opts, ModelOption{Value: "muse-spark-1.2", Label: "muse-spark-1.2"})
+	opts = append(opts, ModelOption{Value: "muse-spark-1.2", Label: "muse-spark-1.2"})
+	museModelsFailed, museModelsFailedAt = opts, time.Now()
+	return append([]ModelOption(nil), opts...)
 }
 
-const museModelsTTL = 10 * time.Minute
+const (
+	museModelsTTL = 10 * time.Minute
+	// museModelsRetry bounds how often a failed listing (offline, not
+	// signed in) is retried, so model-option requests don't each shell out.
+	museModelsRetry = time.Minute
+)
 
 var (
-	museModelsMu    sync.Mutex
-	museModelsCache []ModelOption
-	museModelsAt    time.Time
+	museModelsMu       sync.Mutex
+	museModelsCache    []ModelOption
+	museModelsAt       time.Time
+	museModelsFailed   []ModelOption
+	museModelsFailedAt time.Time
 	// museModelLister is swappable for tests.
 	museModelLister = func(ctx context.Context) []ModelOption {
 		return CLIModels(ctx, "muse", "exec", "--list-models")

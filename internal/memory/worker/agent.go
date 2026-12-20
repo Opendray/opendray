@@ -181,7 +181,7 @@ func (w *AgentWorker) Run(ctx context.Context, req Request) (Response, error) {
 	case "antigravity", "grok", "opencode", "muse":
 		// These CLIs take the prompt as a command-line ARG, not from stdin
 		// (agy via --print, grok via -p, opencode as `run`'s positional
-		// message, muse as `exec`'s positional prompt — see buildCommand).
+		// message, muse via `exec --prompt-file` — see buildCommand).
 		// Feeding stdin too is ignored, so send nothing.
 		input = ""
 	}

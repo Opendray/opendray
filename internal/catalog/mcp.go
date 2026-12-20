@@ -121,7 +121,7 @@ func renderMCP(providerID, baseDir, cwd, home string, servers []MCPServer) ([]st
 		// Muse Code takes MCP servers per run as `-c mcp_servers.<name>=<json>`
 		// args; stdio env goes into 0600 files in the per-session baseDir —
 		// nothing is written to the workspace or ~/.config/muse.
-		return renderMuseMCP(baseDir, servers)
+		return renderMuseMCP(baseDir, cwd, home, servers)
 	default:
 		// Provider declared supportsMcp=true but we have no renderer
 		// for it; surface as a no-op rather than failing the spawn.

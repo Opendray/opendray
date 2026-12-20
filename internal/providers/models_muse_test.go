@@ -10,10 +10,10 @@ func TestMuseModels_CachesSuccessAndFallsBack(t *testing.T) {
 	orig := museModelLister
 	t.Cleanup(func() {
 		museModelLister = orig
-		museModelsCache = nil
+		museModelsCache, museModelsFailed = nil, nil
 	})
 
-	museModelsCache = nil
+	museModelsCache, museModelsFailed = nil, nil
 	museModelLister = func(context.Context) []ModelOption {
 		calls++
 		return []ModelOption{{Value: "", Label: "Default", Recommended: true}}
@@ -23,11 +23,17 @@ func TestMuseModels_CachesSuccessAndFallsBack(t *testing.T) {
 		t.Fatalf("without a listing, offer Default + muse-spark-1.2; got %v", got)
 	}
 	museModels(context.Background())
+	if calls != 1 {
+		t.Errorf("a failed listing must be retried at most once per minute; lister ran %d times", calls)
+	}
+	museModelsFailedAt = museModelsFailedAt.Add(-2 * museModelsRetry)
+	museModels(context.Background())
 	if calls != 2 {
-		t.Errorf("a failed listing must not be cached; lister ran %d times", calls)
+		t.Errorf("a failed listing must be retried after the retry window; lister ran %d times", calls)
 	}
 
 	calls = 0
+	museModelsFailed = nil // muse comes back online
 	museModelLister = func(context.Context) []ModelOption {
 		calls++
 		return []ModelOption{{Value: "", Label: "Default"}, {Value: "muse-spark-1.3", Label: "muse-spark-1.3"}}

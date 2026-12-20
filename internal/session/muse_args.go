@@ -101,6 +101,18 @@ var museInjectionBoolFlags = map[string]bool{
 	"--trust-workspace":  true,
 }
 
+// museInjectionValueFlags take a value and change permissions, sub-agents,
+// the sandbox network or where the operator's credential is sent.
+var museInjectionValueFlags = map[string]bool{
+	"--approval-mode":      true,
+	"--approval-judge":     true,
+	"--permission-profile": true,
+	"--agents":             true,
+	"--sandbox-network":    true,
+	"--base-url":           true,
+	"--provider":           true,
+}
+
 // stripMuseInjectionArgs removes muse's injection-capable flags from an
 // integration session's request args. Handles "-c v", "--config v",
 // "--config=v" and the attached "-cv" form.
@@ -114,6 +126,11 @@ func stripMuseInjectionArgs(args []string) []string {
 		}
 		switch {
 		case museInjectionBoolFlags[name]:
+			continue
+		case museInjectionValueFlags[name]:
+			if !strings.Contains(a, "=") && i+1 < len(args) {
+				i++
+			}
 			continue
 		case a == "-c" || a == "--config":
 			if i+1 < len(args) {

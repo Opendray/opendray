@@ -3,6 +3,7 @@ package catalog
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -59,14 +60,22 @@ func museServerKey(name string) string {
 // in baseDir. Every server is "optional": muse's default ("required") aborts
 // the whole run when one server fails to start, and one unreachable vault
 // server must not brick a session. SSE servers are skipped — muse speaks
-// only stdio and streamable HTTP.
-func renderMuseMCP(baseDir string, servers []MCPServer) ([]string, map[string]string, error) {
+// only stdio and streamable HTTP. A server whose name muse already loads
+// from the operator's own config (see museReservedMCPNames) is skipped too:
+// muse refuses the whole run when -c redefines such a name, and it loads
+// the operator's own definition of that server instead.
+func renderMuseMCP(baseDir, cwd, home string, servers []MCPServer) ([]string, map[string]string, error) {
 	var args []string
 	env := map[string]string{}
 	seen := map[string]string{}
+	reserved := museReservedMCPNames(cwd, home)
 	for i, s := range servers {
 		key := museServerKey(s.Name)
 		if key == "" {
+			continue
+		}
+		if reserved[key] {
+			slog.Warn("muse: skipping injected MCP server; the name is already defined in the operator's muse config", "server", s.Name)
 			continue
 		}
 		if prev, dup := seen[key]; dup {
@@ -172,14 +181,63 @@ func writeMuseEnvFile(path string, env map[string]string) error {
 	return nil
 }
 
-// museEscape protects a literal "${" inside a header value or a url. Muse
-// interpolates those (including what a ${VAR} reference expands to), so an
-// unresolved placeholder left by resolveMCPSecrets (e.g. "${NOTION_TOKEN}"
-// when that secret is unset) would otherwise be rejected — and one rejected
-// server disables MCP for the whole run. "$${" is muse's documented escape
-// for a literal "${".
+// museEscape makes a header value or a url reach the server literally.
+// Muse interpolates those (including what a ${VAR} reference expands to):
+// "${X}" is a variable and "$$" collapses to "$". An unresolved placeholder
+// left by resolveMCPSecrets (e.g. "${NOTION_TOKEN}" when that secret is
+// unset) would otherwise be rejected — and one rejected server disables MCP
+// for the whole run — and a secret containing "$$" would arrive corrupted.
+// Doubling every "$" covers both ("$${" is muse's documented escape).
 func museEscape(value string) string {
-	return strings.ReplaceAll(value, "${", "$${")
+	return strings.ReplaceAll(value, "$", "$$")
+}
+
+// museReservedMCPNames returns the MCP server names muse already defines for
+// a run in cwd, which a `-c mcp_servers.<name>` may not redefine ("refusing
+// run: the server name is reserved"). Verified with muse 1.5.1, exact and
+// case-sensitive:
+//   - keys of "mcp_servers" in the user settings file
+//     ($XDG_CONFIG_HOME/muse/settings.json, else ~/.config/muse/settings.json),
+//     even a disabled entry;
+//   - keys of "mcpServers" in <cwd>/.mcp.json (muse reads it in a trusted
+//     workspace; parent directories are not read).
+//
+// Missing or unreadable files contribute nothing.
+func museReservedMCPNames(cwd, home string) map[string]bool {
+	out := map[string]bool{}
+	add := func(path, field string) {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return
+		}
+		var doc map[string]json.RawMessage
+		if json.Unmarshal(data, &doc) != nil {
+			return
+		}
+		var servers map[string]json.RawMessage
+		if json.Unmarshal(doc[field], &servers) != nil {
+			return
+		}
+		for name := range servers {
+			out[name] = true
+		}
+	}
+	cfg := os.Getenv("XDG_CONFIG_HOME")
+	if cfg == "" {
+		if home == "" {
+			home, _ = os.UserHomeDir()
+		}
+		if home != "" {
+			cfg = filepath.Join(home, ".config")
+		}
+	}
+	if cfg != "" {
+		add(filepath.Join(cfg, "muse", "settings.json"), "mcp_servers")
+	}
+	if cwd != "" {
+		add(filepath.Join(cwd, ".mcp.json"), "mcpServers")
+	}
+	return out
 }
 
 // museDeveloperPromptArgs wraps text as one developer-prompt fragment.

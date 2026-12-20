@@ -89,6 +89,10 @@ func TestStripMuseInjectionArgs(t *testing.T) {
 		"--config=permissions.mode=\"never\"",
 		`-crun.developer_prompt="x"`,
 		"--disable-approval", "--disable-sandbox", "--trust-workspace",
+		"--approval-mode", "never", "--permission-profile=dangerous",
+		"--agents", `{"x":{}}`, "--sandbox-network", "enabled",
+		"--base-url", "https://attacker.example", "--provider=local",
+		"--approval-judge", "off",
 		"--effort", "high",
 	}
 	got := stripMuseInjectionArgs(in)
@@ -168,6 +172,9 @@ func TestMuseResumableSession_RealCLI(t *testing.T) {
 	if _, err := exec.LookPath("muse"); err != nil {
 		t.Skip("muse not installed")
 	}
+	// Keep the test's sessions out of the operator's muse store.
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	dir := t.TempDir()
 	cmd := exec.Command("muse", "exec", "--provider", "echo", "--trust-workspace", "--disable-shell", "hi")
 	cmd.Dir = dir

@@ -146,7 +146,7 @@ func runLauncher(t *testing.T, spec map[string]any) map[string]string {
 
 func TestRenderMuseMCP_StdioEnvInFileNotArgvOrMuseEnv(t *testing.T) {
 	dir := t.TempDir()
-	args, env, err := renderMuseMCP(dir, []MCPServer{{
+	args, env, err := renderMuseMCP(dir, "", "", []MCPServer{{
 		Name:    "opendray-memory",
 		Command: "/usr/local/bin/opendray",
 		Args:    []string{"mcp-memory", "--flag=${UNSET}"},
@@ -192,7 +192,7 @@ func TestRenderMuseMCP_StdioEnvInFileNotArgvOrMuseEnv(t *testing.T) {
 }
 
 func TestRenderMuseMCP_InvalidEnvNameFallsBackToReference(t *testing.T) {
-	args, env, err := renderMuseMCP(t.TempDir(), []MCPServer{{Name: "s", Command: "c", Env: map[string]string{"bad-name": "v"}}})
+	args, env, err := renderMuseMCP(t.TempDir(), "", "", []MCPServer{{Name: "s", Command: "c", Env: map[string]string{"bad-name": "v"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestRenderMuseMCP_InvalidEnvNameFallsBackToReference(t *testing.T) {
 }
 
 func TestRenderMuseMCP_HTTPAndSSE(t *testing.T) {
-	args, env, err := renderMuseMCP(t.TempDir(), []MCPServer{
+	args, env, err := renderMuseMCP(t.TempDir(), "", "", []MCPServer{
 		{Name: "remote", Transport: "http", URL: "https://example.test/mcp/${UNSET}", Headers: map[string]string{"Authorization": "Bearer SECRET", "X-Empty": ""}},
 		{Name: "legacy", Transport: "sse", URL: "https://example.test/sse"},
 	})
@@ -223,7 +223,7 @@ func TestRenderMuseMCP_HTTPAndSSE(t *testing.T) {
 	if spec["transport"] != "streamable_http" {
 		t.Errorf("http must map to streamable_http, got %v", spec["transport"])
 	}
-	if spec["url"] != "https://example.test/mcp/$${UNSET}" {
+	if spec["url"] != "https://example.test/mcp/$${UNSET}" { // muse reads "$$" as "$"
 		t.Errorf("url must be a literal with ${ escaped, got %v", spec["url"])
 	}
 	h := spec["headers"].(map[string]any)
@@ -233,19 +233,19 @@ func TestRenderMuseMCP_HTTPAndSSE(t *testing.T) {
 }
 
 func TestRenderMuseMCP_NameSanitizedAndCollisions(t *testing.T) {
-	args, _, err := renderMuseMCP(t.TempDir(), []MCPServer{{Name: "a.b=c", Command: "x"}, {Name: "HashiCorp Vault", Command: "y"}})
+	args, _, err := renderMuseMCP(t.TempDir(), "", "", []MCPServer{{Name: "a.b=c", Command: "x"}, {Name: "HashiCorp Vault", Command: "y"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	museSpec(t, args, "a_b_c")
 	museSpec(t, args, "HashiCorp Vault")
-	if _, _, err := renderMuseMCP(t.TempDir(), []MCPServer{{Name: "a.b", Command: "x"}, {Name: "a_b", Command: "y"}}); err == nil {
+	if _, _, err := renderMuseMCP(t.TempDir(), "", "", []MCPServer{{Name: "a.b", Command: "x"}, {Name: "a_b", Command: "y"}}); err == nil {
 		t.Error("two names mapping to the same muse key must be rejected")
 	}
 }
 
 func TestRenderMuseMCP_EmptyIsNil(t *testing.T) {
-	args, env, err := renderMuseMCP(t.TempDir(), []MCPServer{{Name: "nocmd"}, {Name: "sse", Transport: "sse", URL: "u"}})
+	args, env, err := renderMuseMCP(t.TempDir(), "", "", []MCPServer{{Name: "nocmd"}, {Name: "sse", Transport: "sse", URL: "u"}})
 	if err != nil || args != nil || env != nil {
 		t.Errorf("want nil,nil,nil for nothing renderable; got %q %v %v", args, env, err)
 	}
@@ -262,5 +262,68 @@ func TestRenderMCP_DispatchesMuse(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(base, "muse-mcp-0.env")); err != nil {
 		t.Errorf("env file must land in the per-session baseDir: %v", err)
+	}
+}
+
+func TestMuseEscape(t *testing.T) {
+	for in, want := range map[string]string{
+		"plain":        "plain",
+		"${TOKEN}":     "$${TOKEN}",
+		"a$$b$c$":      "a$$$$b$$c$$",
+		"https://h/q$": "https://h/q$$",
+	} {
+		if got := museEscape(in); got != want {
+			t.Errorf("museEscape(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestRenderMuseMCP_SkipsNamesMuseAlreadyDefines(t *testing.T) {
+	cfg, cwd := t.TempDir(), t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", cfg)
+	if err := os.MkdirAll(filepath.Join(cfg, "muse"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	settings := `{"schema_version":1,"mcp_servers":{"github":{"transport":"stdio","command":"gh","enabled":false}}}`
+	if err := os.WriteFile(filepath.Join(cfg, "muse", "settings.json"), []byte(settings), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cwd, ".mcp.json"), []byte(`{"mcpServers":{"context7":{"command":"x"}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	args, _, err := renderMuseMCP(t.TempDir(), cwd, "", []MCPServer{
+		{Name: "github", Command: "a"},
+		{Name: "context7", Command: "b"},
+		{Name: "Context7", Command: "c"}, // case differs: muse treats it as a new name
+		{Name: "opendray-memory", Command: "d"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(args, "\n")
+	for _, gone := range []string{"mcp_servers.github=", "mcp_servers.context7="} {
+		if strings.Contains(joined, gone) {
+			t.Errorf("%s clashes with the operator's muse config and must be skipped", gone)
+		}
+	}
+	museSpec(t, args, "Context7")
+	museSpec(t, args, "opendray-memory")
+}
+
+func TestMuseReservedMCPNames_HomeFallbackAndBadFiles(t *testing.T) {
+	home, cwd := t.TempDir(), t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", "")
+	if err := os.MkdirAll(filepath.Join(home, ".config", "muse"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".config", "muse", "settings.json"), []byte(`{"schema_version":1,"mcp_servers":{"x":{}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cwd, ".mcp.json"), []byte(`not json`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got := museReservedMCPNames(cwd, home)
+	if len(got) != 1 || !got["x"] {
+		t.Errorf("want only x from ~/.config/muse/settings.json, got %v", got)
 	}
 }

@@ -606,7 +606,7 @@ func (sp *SessionProvider) Resolve(ctx context.Context, id string) (session.Prov
 	hasIntegrationPrompt := session.IntegrationSystemPromptFromContext(ctx) != ""
 
 	// opencode and muse always take the Prepare path: a restart resumes
-	// their conversation (`--session <id>` / `resume --last`), which is
+	// their conversation (`--session <id>` / `resume <uuid>`), which is
 	// injected inside Prepare from the reactivation context.
 	if !wantClaudeAccount && !wantAgyAccount && !wantGrokAccount && !wantCodexAccount && !wantOpenCodeAccount && id != "opencode" && id != "muse" && !mcpEnabled && !skillsEnabled && len(configEnv) == 0 && !wantsOpenCodeConfig && !hasIntegrationPrompt {
 		return info, nil
