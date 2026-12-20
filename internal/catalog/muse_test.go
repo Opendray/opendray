@@ -388,3 +388,20 @@ func TestMuseReservedMCPNames_ProjectLevels(t *testing.T) {
 		t.Errorf("outside a repo only cwd's .mcp.json is read; got %v", got)
 	}
 }
+
+func TestMuseReservedMCPNames_SymlinkedCwdUsesPhysicalPath(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	repo := t.TempDir()
+	writeFile(t, filepath.Join(repo, ".git", "HEAD"), "ref: refs/heads/main\n")
+	writeFile(t, filepath.Join(repo, ".mcp.json"), `{"mcpServers":{"root":{"command":"x"}}}`)
+	if err := os.MkdirAll(filepath.Join(repo, "a", "b"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(filepath.Join(repo, "a", "b"), link); err != nil {
+		t.Fatal(err)
+	}
+	if !museReservedMCPNames(link, "")["root"] {
+		t.Error("a cwd symlinked into a repo must walk the physical path up to the repo root")
+	}
+}

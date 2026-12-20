@@ -252,6 +252,11 @@ func museProjectMCPDirs(cwd string) []string {
 	if cwd == "" {
 		return nil
 	}
+	// muse walks the physical path, so a cwd reached through a symlink
+	// into a repository must be resolved first.
+	if real, err := filepath.EvalSymlinks(cwd); err == nil {
+		cwd = real
+	}
 	cwd = filepath.Clean(cwd)
 	var dirs []string
 	for dir := cwd; ; {
