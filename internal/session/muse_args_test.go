@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -71,12 +72,12 @@ func TestFinalizeSpawnArgs_MuseCallerPromptMerged(t *testing.T) {
 	}
 }
 
-func TestMuseContinueContext(t *testing.T) {
-	if MuseContinueFromContext(t.Context()) {
+func TestMuseResumeSessionContext(t *testing.T) {
+	if MuseResumeSessionFromContext(t.Context()) != "" {
 		t.Error("default context must not request resume")
 	}
-	if !MuseContinueFromContext(WithMuseContinue(t.Context())) {
-		t.Error("WithMuseContinue must request resume")
+	if MuseResumeSessionFromContext(WithMuseResumeSession(t.Context(), "u")) != "u" {
+		t.Error("WithMuseResumeSession must carry the id")
 	}
 }
 
@@ -98,18 +99,18 @@ func TestStripMuseInjectionArgs(t *testing.T) {
 }
 
 func TestDropMuseResumeWithoutSessionLog(t *testing.T) {
-	with := []string{"--yolo", "resume", "--last", "--no-session-log"}
+	with := []string{"--yolo", "resume", "01a292c6-c701-75c1-b98c-31cad33d4166", "--no-session-log"}
 	if got := dropMuseResumeWithoutSessionLog(with); !reflect.DeepEqual(got, []string{"--yolo", "--no-session-log"}) {
 		t.Errorf("resume must be dropped when session logging is off; got %q", got)
 	}
-	keep := []string{"--yolo", "resume", "--last"}
+	keep := []string{"--yolo", "resume", "01a292c6-c701-75c1-b98c-31cad33d4166"}
 	if got := dropMuseResumeWithoutSessionLog(keep); !reflect.DeepEqual(got, keep) {
 		t.Errorf("resume must stay when session logging is on; got %q", got)
 	}
 }
 
 func TestFinalizeSpawnArgs_MuseDropsResumeWithNoSessionLog(t *testing.T) {
-	got := finalizeSpawnArgs("muse", []string{"resume", "--last"}, nil, []string{"--no-session-log"})
+	got := finalizeSpawnArgs("muse", []string{"resume", "01a292c6-c701-75c1-b98c-31cad33d4166"}, nil, []string{"--no-session-log"})
 	for _, a := range got {
 		if a == "resume" {
 			t.Fatalf("muse refuses resume with --no-session-log; got %q", got)
@@ -117,30 +118,67 @@ func TestFinalizeSpawnArgs_MuseDropsResumeWithNoSessionLog(t *testing.T) {
 	}
 }
 
-func TestMuseHasRetainedSession_UsesExportProbe(t *testing.T) {
+func TestMuseResumableSession_ReadsExport(t *testing.T) {
 	bin := t.TempDir()
-	// Fake muse: `export --last` succeeds only in a dir holding a marker.
-	script := "#!/bin/sh\n[ \"$1\" = export ] && [ -f retained ] && exit 0\nexit 1\n"
-	if err := os.WriteFile(filepath.Join(bin, "muse"), []byte(script), 0o755); err != nil {
+	// Fake muse: `export --last --redacted --out F` copies ./export.json to
+	// F when present, else fails like muse with no retained session.
+	script := "#!/bin/sh\n[ \"$1\" = export ] && [ -f export.json ] && cp export.json \"$5\" && exit 0\nexit 1\n"
+	exe := filepath.Join(bin, "muse-custom")
+	if err := os.WriteFile(exe, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PATH", bin)
-	with, without := t.TempDir(), t.TempDir()
-	if err := os.WriteFile(filepath.Join(with, "retained"), nil, 0o600); err != nil {
-		t.Fatal(err)
+	t.Setenv("PATH", "/usr/bin:/bin")
+	const id = "01a292c6-c701-75c1-b98c-31cad33d4166"
+	dir := func(export string) string {
+		d := t.TempDir()
+		if export != "" {
+			if err := os.WriteFile(filepath.Join(d, "export.json"), []byte(export), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return d
 	}
-	if !museHasRetainedSession(context.Background(), with) {
-		t.Error("want true when muse export --last succeeds")
+	cases := []struct {
+		name, export, want string
+	}{
+		{"prompted session", `{"sessions":[{"session_id":"` + id + `","root_session_id":"` + id + `","turn_count":1}]}`, id},
+		{"never prompted", `{"sessions":[{"session_id":"` + id + `","root_session_id":"` + id + `","turn_count":0}]}`, ""},
+		{"no retained session", "", ""},
+		{"not a uuid", `{"sessions":[{"session_id":"--yolo","root_session_id":"--yolo","turn_count":3}]}`, ""},
+		{"garbage", `not json`, ""},
 	}
-	if museHasRetainedSession(context.Background(), without) {
-		t.Error("want false when muse export --last fails (no retained session)")
+	for _, c := range cases {
+		if got := museResumableSession(context.Background(), exe, dir(c.export)); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
 	}
-	if museHasRetainedSession(context.Background(), "") {
-		t.Error("want false for an empty work dir")
+	if museResumableSession(context.Background(), exe, "") != "" {
+		t.Error("want \"\" for an empty work dir")
 	}
-	t.Setenv("PATH", t.TempDir())
-	if museHasRetainedSession(context.Background(), with) {
-		t.Error("want false when muse is not installed")
+	if museResumableSession(context.Background(), filepath.Join(bin, "missing"), dir(cases[0].export)) != "" {
+		t.Error("want \"\" when the executable is missing")
+	}
+}
+
+// TestMuseResumableSession_RealCLI drives the installed muse with the
+// offline echo provider: a never-prompted session must not be resumable.
+// Skipped when muse is not installed.
+func TestMuseResumableSession_RealCLI(t *testing.T) {
+	if _, err := exec.LookPath("muse"); err != nil {
+		t.Skip("muse not installed")
+	}
+	dir := t.TempDir()
+	cmd := exec.Command("muse", "exec", "--provider", "echo", "--trust-workspace", "--disable-shell", "hi")
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "META_API_KEY=")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Skipf("muse echo run unavailable: %v %s", err, out)
+	}
+	if museResumableSession(context.Background(), "muse", dir) == "" {
+		t.Error("a prompted echo session must be resumable")
+	}
+	if museResumableSession(context.Background(), "muse", t.TempDir()) != "" {
+		t.Error("an empty workspace must not be resumable")
 	}
 }
 

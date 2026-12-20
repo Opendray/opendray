@@ -1733,13 +1733,13 @@ func injectSessionIDFor(ctx context.Context, providerID string, out *session.Pre
 		}
 		return false
 	case "muse":
-		// muse has no pre-assignable session id. A restart resumes the
-		// workspace's most recent session with `resume --last` (set by the
-		// manager on reactivation); root options may sit on either side of
-		// the subcommand, so appending it here is safe. Fresh spawns carry
-		// no signal and start clean.
-		if session.MuseContinueFromContext(ctx) {
-			out.Args = append(out.Args, "resume", "--last")
+		// muse has no pre-assignable session id for the TUI. A restart
+		// resumes the session id the manager found for the work dir
+		// (`resume <uuid>`); root options may sit on either side of the
+		// subcommand, so appending it here is safe. Fresh spawns carry no
+		// id and start clean.
+		if id := session.MuseResumeSessionFromContext(ctx); id != "" {
+			out.Args = append(out.Args, "resume", id)
 			return true
 		}
 		return false

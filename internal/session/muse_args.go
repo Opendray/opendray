@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -127,7 +128,7 @@ func stripMuseInjectionArgs(args []string) []string {
 	return out
 }
 
-// dropMuseResumeWithoutSessionLog removes an injected `resume --last` when
+// dropMuseResumeWithoutSessionLog removes an injected `resume <ref>` when
 // the args also carry --no-session-log: muse refuses to resume without
 // session logging, so the restart would fail instead of starting fresh.
 func dropMuseResumeWithoutSessionLog(args []string) []string {
@@ -143,7 +144,7 @@ func dropMuseResumeWithoutSessionLog(args []string) []string {
 	}
 	out := make([]string, 0, len(args))
 	for i := 0; i < len(args); i++ {
-		if args[i] == "resume" && i+1 < len(args) && args[i+1] == "--last" {
+		if args[i] == "resume" && i+1 < len(args) {
 			i++
 			continue
 		}
@@ -152,25 +153,64 @@ func dropMuseResumeWithoutSessionLog(args []string) []string {
 	return out
 }
 
-// museHasRetainedSession reports whether muse holds a retained session for
-// workDir, so a restart can resume it. muse has no listing command for
-// retained sessions, so this asks `muse export --last` (which fails with
-// "no retained sessions found for this workspace" when there is none) and
-// discards the export. Any failure — muse missing, timeout, no session —
-// means "start fresh", which is always safe. Swappable for tests.
-var museHasRetainedSession = func(ctx context.Context, workDir string) bool {
-	bin, err := exec.LookPath("muse")
+var museUUID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// museExport is the part of `muse export` (export_schema_version 1) the
+// resume probe reads.
+type museExport struct {
+	Sessions []struct {
+		SessionID     string `json:"session_id"`
+		RootSessionID string `json:"root_session_id"`
+		TurnCount     int    `json:"turn_count"`
+	} `json:"sessions"`
+}
+
+// museResumableSession returns the UUID of workDir's most recent muse
+// session if it can be resumed, else "". muse has no listing command for
+// retained sessions, so this runs `muse export --last` (verified with muse
+// 1.5.1) and reads the root session from the export. A session opened but
+// never prompted exports fine yet `muse resume` refuses it ("no retained
+// sessions found for this workspace"), so a session with zero turns is not
+// resumable. Any failure (muse missing, timeout, no session, unexpected
+// output) means "start fresh", which is always safe. exe is the provider's
+// resolved executable so a configured Command Path is honoured.
+// Swappable for tests.
+var museResumableSession = func(ctx context.Context, exe, workDir string) string {
+	if exe == "" {
+		exe = "muse"
+	}
+	bin, err := exec.LookPath(exe)
 	if err != nil || workDir == "" {
-		return false
+		return ""
 	}
 	tmp, err := os.MkdirTemp("", "opendray-muse-probe-*")
 	if err != nil {
-		return false
+		return ""
 	}
 	defer func() { _ = os.RemoveAll(tmp) }()
 	pctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(pctx, bin, "export", "--last", "--redacted", "--out", filepath.Join(tmp, "probe.json"))
+	out := filepath.Join(tmp, "probe.json")
+	cmd := exec.CommandContext(pctx, bin, "export", "--last", "--redacted", "--out", out)
 	cmd.Dir = workDir
-	return cmd.Run() == nil
+	if cmd.Run() != nil {
+		return ""
+	}
+	data, err := os.ReadFile(out)
+	if err != nil {
+		return ""
+	}
+	var exp museExport
+	if json.Unmarshal(data, &exp) != nil {
+		return ""
+	}
+	for _, s := range exp.Sessions {
+		if s.SessionID != "" && s.SessionID == s.RootSessionID {
+			if s.TurnCount > 0 && museUUID.MatchString(s.SessionID) {
+				return s.SessionID
+			}
+			return ""
+		}
+	}
+	return ""
 }

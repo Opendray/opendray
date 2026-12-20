@@ -98,11 +98,12 @@ func TestInjectSessionIDFor_MuseResumesOnlyOnRestart(t *testing.T) {
 		t.Errorf("fresh muse spawn must start clean; got %q", out.Args)
 	}
 	out = &session.PrepareOutput{}
-	if !injectSessionIDFor(session.WithMuseContinue(t.Context()), "muse", out) {
+	id := "01a292c6-c701-75c1-b98c-31cad33d4166"
+	if !injectSessionIDFor(session.WithMuseResumeSession(t.Context(), id), "muse", out) {
 		t.Fatal("restart must request resume")
 	}
-	if strings.Join(out.Args, " ") != "resume --last" {
-		t.Errorf("want [resume --last], got %q", out.Args)
+	if strings.Join(out.Args, " ") != "resume "+id {
+		t.Errorf("want [resume %s], got %q", id, out.Args)
 	}
 }
 

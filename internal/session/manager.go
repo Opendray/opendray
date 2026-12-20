@@ -1021,15 +1021,17 @@ func (m *Manager) spawn(ctx context.Context, sess Session, reactivate bool) (*ru
 			if sess.ProviderID == "grok" && !GrokAccountSwitchFromContext(ctx) {
 				prepareCtx = WithGrokContinue(prepareCtx)
 			}
-			// Muse: on restart, resume the workspace's most recent session
-			// (`muse resume --last`) so stop/start keeps the conversation.
-			// Muse records sessions per workspace root, which is the
-			// physical work dir the session spawns in. `resume --last`
-			// exits 1 when the workspace has no retained session (e.g. the
-			// session was opened but never prompted), so only ask for it
-			// when one exists.
-			if sess.ProviderID == "muse" && museHasRetainedSession(ctx, workDir) {
-				prepareCtx = WithMuseContinue(prepareCtx)
+			// Muse: on restart, resume the work dir's most recent prompted
+			// session by its exact UUID so stop/start keeps the
+			// conversation. Muse records sessions per workspace root, which
+			// is the physical work dir the session spawns in. muse refuses
+			// to resume a session that was opened but never prompted, so
+			// museResumableSession only returns one with at least one turn;
+			// otherwise the restart starts fresh.
+			if sess.ProviderID == "muse" {
+				if id := museResumableSession(ctx, p.Executable, workDir); id != "" {
+					prepareCtx = WithMuseResumeSession(prepareCtx, id)
+				}
 			}
 			// OpenCode: resume the working dir's conversation with
 			// --session so a restart keeps the chat. The switch path

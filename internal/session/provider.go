@@ -397,22 +397,22 @@ func GrokContinueFromContext(ctx context.Context) bool {
 	return v
 }
 
-// museContinueCtxKey signals that a muse spawn should resume the
-// workspace's most recent session via `muse resume --last` instead of
-// starting fresh. Set by the manager ONLY on restart (reactivate) — never
-// on a fresh spawn, which would hijack an unrelated prior conversation in
-// a reused cwd.
-type museContinueCtxKey struct{}
+// museResumeSessionCtxKey carries the muse session UUID a spawn should
+// resume (`muse resume <uuid>`) instead of starting fresh. Set by the
+// manager ONLY on restart (reactivate), after museResumableSession found a
+// prompted session for the work dir — never on a fresh spawn, which would
+// hijack an unrelated prior conversation in a reused cwd.
+type museResumeSessionCtxKey struct{}
 
-// WithMuseContinue marks the context so the muse adapter emits
-// `resume --last`.
-func WithMuseContinue(ctx context.Context) context.Context {
-	return context.WithValue(ctx, museContinueCtxKey{}, true)
+// WithMuseResumeSession marks the context so the muse adapter emits
+// `resume <id>`.
+func WithMuseResumeSession(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, museResumeSessionCtxKey{}, id)
 }
 
-// MuseContinueFromContext reports whether `resume --last` was requested.
-func MuseContinueFromContext(ctx context.Context) bool {
-	v, _ := ctx.Value(museContinueCtxKey{}).(bool)
+// MuseResumeSessionFromContext returns the muse session UUID to resume, or "".
+func MuseResumeSessionFromContext(ctx context.Context) string {
+	v, _ := ctx.Value(museResumeSessionCtxKey{}).(string)
 	return v
 }
 
