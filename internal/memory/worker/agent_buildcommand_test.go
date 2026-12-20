@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 )
@@ -185,19 +186,21 @@ func TestBuildCommand_GrokUsesSinglePrompt(t *testing.T) {
 
 func TestBuildCommand_MuseUsesReadOnlyExec(t *testing.T) {
 	w := &AgentWorker{cfg: Config{ProviderID: "muse", Model: "muse-spark-1.2"}}
+	scratch := t.TempDir()
 	args, env, err := w.buildCommand(Request{
 		SystemPrompt:             "you are a judge",
 		UserInput:                "rate this",
 		ResponseFormatJSONSchema: `{"type":"object"}`,
-	}, "sid", t.TempDir())
+	}, "sid", scratch)
 	if err != nil {
 		t.Fatalf("buildCommand: %v", err)
 	}
 	if len(args) == 0 || args[0] != "exec" {
 		t.Fatalf("muse must use the `exec` subcommand first; got %v", args)
 	}
-	// A worker reply must never write or run commands.
-	for _, want := range []string{"--disable-shell", "--disable-write", "--no-session-log", "--trust-workspace"} {
+	// A worker reply must never write, run commands or reach the network.
+	for _, want := range []string{"--disable-shell", "--disable-write", "--disable-web-tools",
+		"--disable-reminders", "--no-foreign-personal-context", "--no-session-log", "--trust-workspace"} {
 		if !argsContain(args, want) {
 			t.Errorf("muse worker must pass %s; got %v", want, args)
 		}
@@ -208,10 +211,27 @@ func TestBuildCommand_MuseUsesReadOnlyExec(t *testing.T) {
 	if !argsContain(args, "--model") || !argsContain(args, "muse-spark-1.2") {
 		t.Errorf("muse must pass the pinned --model; got %v", args)
 	}
-	prompt := args[len(args)-1]
+	var promptFile string
+	for i, a := range args {
+		if a == "--prompt-file" && i+1 < len(args) {
+			promptFile = args[i+1]
+		}
+	}
+	if promptFile == "" || !strings.HasPrefix(promptFile, scratch) {
+		t.Fatalf("muse must read the prompt from a file in the scratch dir; got %v", args)
+	}
+	data, err := os.ReadFile(promptFile)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, want := range []string{"you are a judge", "rate this", "JSON object"} {
-		if !strings.Contains(prompt, want) {
-			t.Errorf("muse prompt must fold %q; got %q", want, prompt)
+		if !strings.Contains(string(data), want) {
+			t.Errorf("muse prompt must fold %q; got %q", want, data)
+		}
+	}
+	for _, a := range args {
+		if strings.Contains(a, "rate this") {
+			t.Errorf("the prompt must not travel in argv: %q", a)
 		}
 	}
 	if len(env) != 0 {

@@ -119,9 +119,9 @@ func renderMCP(providerID, baseDir, cwd, home string, servers []MCPServer) ([]st
 		return renderGrokMCP(cwd, servers)
 	case "muse":
 		// Muse Code takes MCP servers per run as `-c mcp_servers.<name>=<json>`
-		// args, with values passed as ${VAR} references backed by the spawn
-		// env — nothing is written to the workspace or ~/.config/muse.
-		return renderMuseMCP(servers)
+		// args; stdio env goes into 0600 files in the per-session baseDir —
+		// nothing is written to the workspace or ~/.config/muse.
+		return renderMuseMCP(baseDir, servers)
 	default:
 		// Provider declared supportsMcp=true but we have no renderer
 		// for it; surface as a no-op rather than failing the spawn.

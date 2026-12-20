@@ -12,6 +12,7 @@ import (
 	"context"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -97,12 +98,33 @@ func CLIModels(ctx context.Context, bin string, args ...string) []ModelOption {
 }
 
 // museModels lists Muse Code models from `muse exec --list-models` (one id
-// per line). The listing needs a configured Meta credential, so when it
-// yields nothing beyond Default the curated default model is offered.
+// per line, verified with muse 1.5.1). Unlike `agy models` the listing is a
+// network call, and AgentModelOptions builds every provider's list on each
+// request, so a successful listing is cached for museModelsTTL. Without a
+// credential (or offline) the listing yields nothing beyond Default; the
+// curated default model is offered then and nothing is cached.
 func museModels(ctx context.Context) []ModelOption {
-	opts := CLIModels(ctx, "muse", "exec", "--list-models")
+	museModelsMu.Lock()
+	defer museModelsMu.Unlock()
+	if museModelsCache != nil && time.Since(museModelsAt) < museModelsTTL {
+		return append([]ModelOption(nil), museModelsCache...)
+	}
+	opts := museModelLister(ctx)
 	if len(opts) > 1 {
-		return opts
+		museModelsCache, museModelsAt = opts, time.Now()
+		return append([]ModelOption(nil), opts...)
 	}
 	return append(opts, ModelOption{Value: "muse-spark-1.2", Label: "muse-spark-1.2"})
 }
+
+const museModelsTTL = 10 * time.Minute
+
+var (
+	museModelsMu    sync.Mutex
+	museModelsCache []ModelOption
+	museModelsAt    time.Time
+	// museModelLister is swappable for tests.
+	museModelLister = func(ctx context.Context) []ModelOption {
+		return CLIModels(ctx, "muse", "exec", "--list-models")
+	}
+)

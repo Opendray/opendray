@@ -258,8 +258,9 @@ func (w *AgentWorker) effectiveHome(ctx context.Context) string {
 //     approve; the read-only memory server is the only tool source and the CLI
 //     runs in a throwaway scratch dir, so blanket approval is safe here.
 //   - muse would hold MCP calls for an approval nobody can give; its
-//     buildCommand disables shell and workspace writes, so
-//     --disable-approval leaves only read tools and the memory server.
+//     buildCommand disables shell, workspace writes and web tools, so
+//     --disable-approval leaves read tools plus the configured MCP servers
+//     (the memory server, and any the operator put in ~/.config/muse).
 //   - antigravity already carries --dangerously-skip-permissions from
 //     buildCommand; codex exec auto-runs configured MCP tools while its
 //     read-only sandbox still blocks its own file/shell writes.
@@ -272,8 +273,9 @@ func mcpToolApprovalArgs(providerID string) []string {
 	case "opencode":
 		return []string{"--dangerously-skip-permissions"}
 	case "muse":
-		// buildCommand already disables shell and workspace writes, so
-		// turning approval off only lets the read-only memory tools run.
+		// buildCommand already disables shell, workspace writes and web
+		// tools, so turning approval off lets read tools and the configured
+		// MCP servers run.
 		return []string{"--disable-approval"}
 	default:
 		return nil
@@ -403,21 +405,35 @@ func (w *AgentWorker) buildCommand(req Request, sessionID, scratch string) ([]st
 		}
 		return args, nil, nil
 	case "muse":
-		// `muse exec <prompt>` is the headless path; stdout carries only the
-		// agent's final output (notices go to stderr). No system-prompt
-		// flag is used, so the system block is folded into the prompt like
-		// grok/opencode. A worker reply must never write or run commands:
-		// --disable-shell and --disable-write remove both surfaces, and
-		// --no-session-log keeps these chores out of the user's /resume list.
-		// Muse loads no MCP servers in an untrusted workspace (verified with
-		// muse 1.5.1), so --trust-workspace is required for the memory tools;
-		// the cwd is the worker's empty scratch dir, so trusting it loads no
-		// project rules, skills or hooks.
-		args := []string{"exec", "--disable-shell", "--disable-write", "--no-session-log", "--trust-workspace"}
+		// `muse exec` is the headless path; stdout carries only the agent's
+		// final output (notices go to stderr). No system-prompt flag is
+		// used, so the system block is folded into the prompt like
+		// grok/opencode, and the prompt goes in via --prompt-file (a bare
+		// positional starting with "-" would parse as a flag, and argv caps
+		// one argument at 128 KiB). A worker reply must never write, run
+		// commands or reach the network: --disable-shell, --disable-write
+		// and --disable-web-tools remove those surfaces. --disable-reminders
+		// stops muse's background observer agents (each makes its own model
+		// calls), --no-foreign-personal-context keeps the operator's Claude /
+		// Codex personal rules out of a memory chore, and --no-session-log
+		// keeps these runs out of the user's /resume list. Muse loads no MCP
+		// servers in an untrusted workspace (verified with muse 1.5.1), so
+		// --trust-workspace is required for the memory tools; the cwd is the
+		// worker's empty scratch dir, so trusting it loads no project rules,
+		// skills or hooks.
+		promptFile := filepath.Join(scratch, "muse-prompt.txt")
+		if err := os.WriteFile(promptFile, []byte(combinedPrompt(req)), 0o600); err != nil {
+			return nil, nil, fmt.Errorf("agent worker: write muse prompt: %w", err)
+		}
+		args := []string{
+			"exec", "--prompt-file", promptFile,
+			"--disable-shell", "--disable-write", "--disable-web-tools",
+			"--disable-reminders", "--no-foreign-personal-context",
+			"--no-session-log", "--trust-workspace",
+		}
 		if w.cfg.Model != "" {
 			args = append(args, "--model", w.cfg.Model)
 		}
-		args = append(args, combinedPrompt(req))
 		return args, nil, nil
 	}
 	return nil, nil, ErrAgentUnsupported

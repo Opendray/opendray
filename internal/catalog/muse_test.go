@@ -3,6 +3,8 @@ package catalog
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -44,97 +46,6 @@ func expand(t *testing.T, env map[string]string, v any) string {
 		t.Errorf("env var %s lacks the %s prefix", name, museEnvPrefix)
 	}
 	return val
-}
-
-func TestRenderMuseMCP_StdioUsesEnvReferences(t *testing.T) {
-	args, env, err := renderMuseMCP([]MCPServer{{
-		Name:    "opendray-memory",
-		Command: "/usr/local/bin/opendray",
-		Args:    []string{"mcp-memory", "--token=SECRET-ARG"},
-		Env:     map[string]string{"OPENDRAY_API_KEY": "odk_live_SECRET", "EMPTY": ""},
-	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, a := range args {
-		if strings.Contains(a, "odk_live_SECRET") {
-			t.Fatalf("an env value leaked into argv: %q", a)
-		}
-	}
-	spec := museSpec(t, args, "opendray-memory")
-	if spec["transport"] != "stdio" || spec["command"] != "/usr/local/bin/opendray" {
-		t.Errorf("want stdio + command, got %v", spec)
-	}
-	if spec["mode"] != "optional" {
-		t.Errorf("every server must be optional so one failure cannot abort the run; got %v", spec["mode"])
-	}
-	// muse never expands ${VAR} in args, so they must be passed verbatim.
-	a := spec["args"].([]any)
-	if len(a) != 2 || a[0] != "mcp-memory" || a[1] != "--token=SECRET-ARG" {
-		t.Errorf("args must be literal: %v", a)
-	}
-	e := spec["env"].(map[string]any)
-	if expand(t, env, e["OPENDRAY_API_KEY"]) != "odk_live_SECRET" {
-		t.Errorf("env did not round-trip: %v", e)
-	}
-	// muse refuses any literal env leaf, even "", so empties are references.
-	if expand(t, env, e["EMPTY"]) != "" {
-		t.Errorf("empty value must round-trip as an empty reference, got %v", e["EMPTY"])
-	}
-}
-
-func TestRenderMuseMCP_HTTPAndSSE(t *testing.T) {
-	args, env, err := renderMuseMCP([]MCPServer{
-		{Name: "remote", Transport: "http", URL: "https://example.test/mcp?k=SECRET", Headers: map[string]string{"Authorization": "Bearer SECRET"}},
-		{Name: "legacy", Transport: "sse", URL: "https://example.test/sse"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(args) != 2 {
-		t.Fatalf("sse must be skipped (muse has no SSE transport); got %q", args)
-	}
-	spec := museSpec(t, args, "remote")
-	if spec["transport"] != "streamable_http" {
-		t.Errorf("http must map to streamable_http, got %v", spec["transport"])
-	}
-	if spec["url"] != "https://example.test/mcp?k=SECRET" {
-		t.Errorf("url must be a literal, got %v", spec["url"])
-	}
-	h := spec["headers"].(map[string]any)
-	if expand(t, env, h["Authorization"]) != "Bearer SECRET" {
-		t.Errorf("header did not round-trip")
-	}
-}
-
-func TestRenderMuseMCP_NameSanitizedAndCollisions(t *testing.T) {
-	args, _, err := renderMuseMCP([]MCPServer{{Name: "a.b=c", Command: "x"}, {Name: "HashiCorp Vault", Command: "y"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	museSpec(t, args, "a_b_c")
-	museSpec(t, args, "HashiCorp Vault")
-
-	if _, _, err := renderMuseMCP([]MCPServer{{Name: "a.b", Command: "x"}, {Name: "a_b", Command: "y"}}); err == nil {
-		t.Error("two names mapping to the same muse key must be rejected")
-	}
-}
-
-func TestRenderMuseMCP_EmptyIsNil(t *testing.T) {
-	args, env, err := renderMuseMCP([]MCPServer{{Name: "nocmd"}, {Name: "sse", Transport: "sse", URL: "u"}})
-	if err != nil || args != nil || env != nil {
-		t.Errorf("want nil,nil,nil for nothing renderable; got %q %v %v", args, env, err)
-	}
-}
-
-func TestRenderMCP_DispatchesMuse(t *testing.T) {
-	args, env, err := renderMCP("muse", t.TempDir(), t.TempDir(), t.TempDir(), []MCPServer{{Name: "s", Command: "c", Env: map[string]string{"K": "V"}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(args) != 2 || args[0] != "-c" || len(env) != 1 {
-		t.Errorf("renderMCP(muse) = %q %v", args, env)
-	}
 }
 
 // The same injectors that feed grok's --rules feed muse's developer prompt.
@@ -207,48 +118,148 @@ func readDirNames(dir string) ([]string, error) {
 	return names, nil
 }
 
-// An unresolved secret placeholder must reach muse escaped, or muse rejects
-// the server and disables MCP for the entire run.
-func TestRenderMuseMCP_EscapesPlaceholders(t *testing.T) {
-	_, env, err := renderMuseMCP([]MCPServer{{Name: "notion", Command: "npx", Env: map[string]string{
-		"OPENAPI_MCP_HEADERS": `{"Authorization":"Bearer ${NOTION_TOKEN}"}`,
-		"PLAIN":               "pa$$word$x",
-	}}})
+// runLauncher executes a rendered stdio spec the way muse would (command +
+// args, no extra env) with the server replaced by `env`, and returns the
+// server's environment as a map.
+func runLauncher(t *testing.T, spec map[string]any) map[string]string {
+	t.Helper()
+	raw := spec["args"].([]any)
+	args := make([]string, len(raw))
+	for i, a := range raw {
+		args[i] = a.(string)
+	}
+	// args = [-c script $0 envfile cmd args...]: swap cmd+args for `env`.
+	args = append(args[:4], "env")
+	out, err := exec.Command(spec["command"].(string), args...).Output()
+	if err != nil {
+		t.Fatalf("launcher failed: %v", err)
+	}
+	got := map[string]string{}
+	for _, line := range strings.Split(string(out), "\n") {
+		if k, v, ok := strings.Cut(line, "="); ok {
+			got[k] = v
+		}
+	}
+	return got
+}
+
+func TestRenderMuseMCP_StdioEnvInFileNotArgvOrMuseEnv(t *testing.T) {
+	dir := t.TempDir()
+	args, env, err := renderMuseMCP(dir, []MCPServer{{
+		Name:    "opendray-memory",
+		Command: "/usr/local/bin/opendray",
+		Args:    []string{"mcp-memory", "--flag=${UNSET}"},
+		Env: map[string]string{
+			"OPENDRAY_API_KEY": "odk_live_SECRET",
+			"EMPTY":            "",
+			"QUOTED":           `it's "${NOTION_TOKEN}" $HOME` + "\nline2",
+		},
+	}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	var headers, plain string
-	for k, v := range env {
-		switch {
-		case strings.Contains(v, "NOTION_TOKEN"):
-			headers = v
-		case strings.HasPrefix(v, "pa"):
-			plain = v
+	if env != nil {
+		t.Errorf("stdio env must not reach muse's process env (agent shells inherit it); got %v", env)
+	}
+	for _, a := range args {
+		if strings.Contains(a, "odk_live_SECRET") {
+			t.Fatalf("an env value leaked into argv: %q", a)
 		}
-		_ = k
 	}
-	if headers != `{"Authorization":"Bearer $${NOTION_TOKEN}"}` {
-		t.Errorf("placeholder not escaped: %q", headers)
+	spec := museSpec(t, args, "opendray-memory")
+	if spec["command"] != "/bin/sh" || spec["mode"] != "optional" || spec["env"] != nil {
+		t.Fatalf("want an optional /bin/sh launcher with no env block, got %v", spec)
 	}
-	if plain != "pa$$word$x" {
-		t.Errorf("values without ${ must pass through unchanged: %q", plain)
+	a := spec["args"].([]any)
+	if a[3] != filepath.Join(dir, "muse-mcp-0.env") || a[4] != "/usr/local/bin/opendray" || a[5] != "mcp-memory" || a[6] != "--flag=${UNSET}" {
+		t.Errorf("launcher must carry the env file then the verbatim command line: %v", a)
+	}
+	st, err := os.Stat(filepath.Join(dir, "muse-mcp-0.env"))
+	if err != nil || st.Mode().Perm() != 0o600 {
+		t.Fatalf("env file must exist with mode 0600: %v %v", st, err)
+	}
+	got := runLauncher(t, spec)
+	if got["OPENDRAY_API_KEY"] != "odk_live_SECRET" {
+		t.Errorf("secret did not reach the server")
+	}
+	if v, ok := got["EMPTY"]; !ok || v != "" {
+		t.Errorf("empty value must be set and empty, got %q %v", v, ok)
+	}
+	if !strings.HasPrefix(got["QUOTED"], `it's "${NOTION_TOKEN}" $HOME`) {
+		t.Errorf("value must reach the server verbatim (no expansion), got %q", got["QUOTED"])
 	}
 }
 
-// muse expands ${...} in urls, so an unresolved placeholder must be escaped;
-// args are never expanded, so they must stay verbatim.
-func TestRenderMuseMCP_URLEscapedArgsVerbatim(t *testing.T) {
-	args, _, err := renderMuseMCP([]MCPServer{
-		{Name: "h", Transport: "http", URL: "https://e.test/${UNSET}"},
-		{Name: "s", Command: "c", Args: []string{"--x=${UNSET}"}},
+func TestRenderMuseMCP_InvalidEnvNameFallsBackToReference(t *testing.T) {
+	args, env, err := renderMuseMCP(t.TempDir(), []MCPServer{{Name: "s", Command: "c", Env: map[string]string{"bad-name": "v"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec := museSpec(t, args, "s")
+	if spec["command"] != "c" {
+		t.Errorf("no file-able env, so no launcher: %v", spec)
+	}
+	if expand(t, env, spec["env"].(map[string]any)["bad-name"]) != "v" {
+		t.Errorf("non-identifier key must fall back to a reference")
+	}
+}
+
+func TestRenderMuseMCP_HTTPAndSSE(t *testing.T) {
+	args, env, err := renderMuseMCP(t.TempDir(), []MCPServer{
+		{Name: "remote", Transport: "http", URL: "https://example.test/mcp/${UNSET}", Headers: map[string]string{"Authorization": "Bearer SECRET", "X-Empty": ""}},
+		{Name: "legacy", Transport: "sse", URL: "https://example.test/sse"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if u := museSpec(t, args, "h")["url"]; u != "https://e.test/$${UNSET}" {
-		t.Errorf("url placeholder not escaped: %v", u)
+	if len(args) != 2 {
+		t.Fatalf("sse must be skipped (muse has no SSE transport); got %q", args)
 	}
-	if a := museSpec(t, args, "s")["args"].([]any); a[0] != "--x=${UNSET}" {
-		t.Errorf("args must be verbatim: %v", a)
+	if strings.Contains(args[1], "SECRET") {
+		t.Fatalf("header value leaked into argv")
+	}
+	spec := museSpec(t, args, "remote")
+	if spec["transport"] != "streamable_http" {
+		t.Errorf("http must map to streamable_http, got %v", spec["transport"])
+	}
+	if spec["url"] != "https://example.test/mcp/$${UNSET}" {
+		t.Errorf("url must be a literal with ${ escaped, got %v", spec["url"])
+	}
+	h := spec["headers"].(map[string]any)
+	if expand(t, env, h["Authorization"]) != "Bearer SECRET" || expand(t, env, h["X-Empty"]) != "" {
+		t.Errorf("headers must round-trip through references")
+	}
+}
+
+func TestRenderMuseMCP_NameSanitizedAndCollisions(t *testing.T) {
+	args, _, err := renderMuseMCP(t.TempDir(), []MCPServer{{Name: "a.b=c", Command: "x"}, {Name: "HashiCorp Vault", Command: "y"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	museSpec(t, args, "a_b_c")
+	museSpec(t, args, "HashiCorp Vault")
+	if _, _, err := renderMuseMCP(t.TempDir(), []MCPServer{{Name: "a.b", Command: "x"}, {Name: "a_b", Command: "y"}}); err == nil {
+		t.Error("two names mapping to the same muse key must be rejected")
+	}
+}
+
+func TestRenderMuseMCP_EmptyIsNil(t *testing.T) {
+	args, env, err := renderMuseMCP(t.TempDir(), []MCPServer{{Name: "nocmd"}, {Name: "sse", Transport: "sse", URL: "u"}})
+	if err != nil || args != nil || env != nil {
+		t.Errorf("want nil,nil,nil for nothing renderable; got %q %v %v", args, env, err)
+	}
+}
+
+func TestRenderMCP_DispatchesMuse(t *testing.T) {
+	base := t.TempDir()
+	args, env, err := renderMCP("muse", base, t.TempDir(), t.TempDir(), []MCPServer{{Name: "s", Command: "c", Env: map[string]string{"K": "V"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(args) != 2 || args[0] != "-c" || env != nil {
+		t.Errorf("renderMCP(muse) = %q %v", args, env)
+	}
+	if _, err := os.Stat(filepath.Join(base, "muse-mcp-0.env")); err != nil {
+		t.Errorf("env file must land in the per-session baseDir: %v", err)
 	}
 }
