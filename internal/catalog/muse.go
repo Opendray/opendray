@@ -52,12 +52,12 @@ func renderMuseMCP(servers []MCPServer) ([]string, map[string]string, error) {
 		if prev, dup := seen[key]; dup {
 			return nil, nil, fmt.Errorf("MCP servers %q and %q map to the same Muse name %q; rename one", prev, s.Name, key)
 		}
+		// Muse treats every env leaf as a secret and refuses any literal,
+		// even an empty string, so empty values get a reference too (a
+		// variable set to "" satisfies muse's "set variable" rule).
 		ref := func(field, value string) string {
-			if value == "" {
-				return ""
-			}
 			name := fmt.Sprintf("%s%d_%s", museEnvPrefix, i, field)
-			env[name] = value
+			env[name] = museEscape(value)
 			return "${" + name + "}"
 		}
 		var spec map[string]any
@@ -108,6 +108,15 @@ func renderMuseMCP(servers []MCPServer) ([]string, map[string]string, error) {
 		return nil, nil, nil
 	}
 	return args, env, nil
+}
+
+// museEscape protects a literal "${" inside a value. Muse interpolates the
+// values its ${VAR} references expand to, so an unresolved placeholder left
+// by resolveMCPSecrets (e.g. "${NOTION_TOKEN}" when that secret is unset)
+// would otherwise be rejected — and one rejected server disables MCP for
+// the whole run. "$${" is muse's documented escape for a literal "${".
+func museEscape(value string) string {
+	return strings.ReplaceAll(value, "${", "$${")
 }
 
 // museDeveloperPromptArgs wraps text as one developer-prompt fragment.

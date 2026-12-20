@@ -76,8 +76,9 @@ func TestRenderMuseMCP_StdioUsesEnvReferences(t *testing.T) {
 	if expand(t, env, e["OPENDRAY_API_KEY"]) != "odk_live_SECRET" {
 		t.Errorf("env did not round-trip: %v", e)
 	}
-	if e["EMPTY"] != "" {
-		t.Errorf("empty value should stay a literal empty string, got %v", e["EMPTY"])
+	// muse refuses any literal env leaf, even "", so empties are references.
+	if expand(t, env, e["EMPTY"]) != "" {
+		t.Errorf("empty value must round-trip as an empty reference, got %v", e["EMPTY"])
 	}
 }
 
@@ -203,4 +204,32 @@ func readDirNames(dir string) ([]string, error) {
 		names = append(names, e.Name())
 	}
 	return names, nil
+}
+
+// An unresolved secret placeholder must reach muse escaped, or muse rejects
+// the server and disables MCP for the entire run.
+func TestRenderMuseMCP_EscapesPlaceholders(t *testing.T) {
+	_, env, err := renderMuseMCP([]MCPServer{{Name: "notion", Command: "npx", Env: map[string]string{
+		"OPENAPI_MCP_HEADERS": `{"Authorization":"Bearer ${NOTION_TOKEN}"}`,
+		"PLAIN":               "pa$$word$x",
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var headers, plain string
+	for k, v := range env {
+		switch {
+		case strings.Contains(v, "NOTION_TOKEN"):
+			headers = v
+		case strings.HasPrefix(v, "pa"):
+			plain = v
+		}
+		_ = k
+	}
+	if headers != `{"Authorization":"Bearer $${NOTION_TOKEN}"}` {
+		t.Errorf("placeholder not escaped: %q", headers)
+	}
+	if plain != "pa$$word$x" {
+		t.Errorf("values without ${ must pass through unchanged: %q", plain)
+	}
 }
