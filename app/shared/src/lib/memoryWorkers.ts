@@ -13,6 +13,7 @@ export type AgentProviderID =
   | 'antigravity'
   | 'grok'
   | 'opencode'
+  | 'muse'
 
 export interface WorkerConfig {
   task: TaskKind

@@ -1021,6 +1021,13 @@ func (m *Manager) spawn(ctx context.Context, sess Session, reactivate bool) (*ru
 			if sess.ProviderID == "grok" && !GrokAccountSwitchFromContext(ctx) {
 				prepareCtx = WithGrokContinue(prepareCtx)
 			}
+			// Muse: on restart, resume the workspace's most recent session
+			// (`muse resume --last`) so stop/start keeps the conversation.
+			// Muse records sessions per workspace root, which is the
+			// physical work dir the session spawns in.
+			if sess.ProviderID == "muse" {
+				prepareCtx = WithMuseContinue(prepareCtx)
+			}
 			// OpenCode: resume the working dir's conversation with
 			// --session so a restart keeps the chat. The switch path
 			// pre-sets the id (or deliberately omits it when the operator
@@ -2302,13 +2309,18 @@ var injectionBoolFlags = map[string]bool{
 // grok permits --rules at most once per invocation, and the Prepare-level
 // coalesce cannot see userArgs (they are appended after Prepare runs), so
 // a caller-supplied --rules would otherwise reintroduce the duplicate and
-// fail the spawn. The pass is a no-op for well-formed non-grok arg lists.
+// fail the spawn. Muse gets the same pass for its single
+// `-c run.developer_prompt` slot (CoalesceMuseDeveloperPrompt). Both passes
+// are no-ops for well-formed arg lists of other providers.
 func finalizeSpawnArgs(providerID string, providerArgs, extraArgs, userArgs []string) []string {
 	args := append([]string(nil), providerArgs...)
 	args = append(args, extraArgs...)
 	args = append(args, userArgs...)
-	if providerID == "grok" {
+	switch providerID {
+	case "grok":
 		args = CoalesceRulesArgs(args)
+	case "muse":
+		args = CoalesceMuseDeveloperPrompt(args)
 	}
 	return args
 }

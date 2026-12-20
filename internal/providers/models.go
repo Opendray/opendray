@@ -61,6 +61,7 @@ func AgentModelOptions(ctx context.Context) map[string][]ModelOption {
 			{Value: "grok-composer-2.5-fast", Label: "grok-composer-2.5-fast"},
 		},
 		"opencode": CLIModels(ctx, "opencode", "models"),
+		"muse":     museModels(ctx),
 	}
 }
 
@@ -93,4 +94,15 @@ func CLIModels(ctx context.Context, bin string, args ...string) []ModelOption {
 		opts = append(opts, ModelOption{Value: line, Label: line})
 	}
 	return opts
+}
+
+// museModels lists Muse Code models from `muse exec --list-models` (one id
+// per line). The listing needs a configured Meta credential, so when it
+// yields nothing beyond Default the curated default model is offered.
+func museModels(ctx context.Context) []ModelOption {
+	opts := CLIModels(ctx, "muse", "exec", "--list-models")
+	if len(opts) > 1 {
+		return opts
+	}
+	return append(opts, ModelOption{Value: "muse-spark-1.2", Label: "muse-spark-1.2"})
 }

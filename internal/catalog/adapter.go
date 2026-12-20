@@ -605,10 +605,10 @@ func (sp *SessionProvider) Resolve(ctx context.Context, id string) (session.Prov
 	// no-Prepare fast path even when nothing else needs one.
 	hasIntegrationPrompt := session.IntegrationSystemPromptFromContext(ctx) != ""
 
-	// opencode always takes the Prepare path: a restart / account switch
-	// resumes its conversation via `--session <id>`, which is injected
-	// inside Prepare from the reactivation context.
-	if !wantClaudeAccount && !wantAgyAccount && !wantGrokAccount && !wantCodexAccount && !wantOpenCodeAccount && id != "opencode" && !mcpEnabled && !skillsEnabled && len(configEnv) == 0 && !wantsOpenCodeConfig && !hasIntegrationPrompt {
+	// opencode and muse always take the Prepare path: a restart resumes
+	// their conversation (`--session <id>` / `resume --last`), which is
+	// injected inside Prepare from the reactivation context.
+	if !wantClaudeAccount && !wantAgyAccount && !wantGrokAccount && !wantCodexAccount && !wantOpenCodeAccount && id != "opencode" && id != "muse" && !mcpEnabled && !skillsEnabled && len(configEnv) == 0 && !wantsOpenCodeConfig && !hasIntegrationPrompt {
 		return info, nil
 	}
 
@@ -1018,6 +1018,10 @@ func (sp *SessionProvider) Resolve(ctx context.Context, id string) (session.Prov
 		if providerID == "grok" {
 			out.Args = session.CoalesceRulesArgs(out.Args)
 		}
+		// Muse permits one `-c run.developer_prompt`; same final merge.
+		if providerID == "muse" {
+			out.Args = session.CoalesceMuseDeveloperPrompt(out.Args)
+		}
 
 		if len(out.Env) == 0 {
 			out.Env = nil
@@ -1053,6 +1057,9 @@ func integrationMCPAllowed(providerID string, accountBound bool) bool {
 //	         permits --rules only once, so session.CoalesceRulesArgs merges the
 //	         skill index with every other grok --rules fragment into a
 //	         single slot at the end of Prepare.
+//	muse — `-c run.developer_prompt=<json>`, zero filesystem touch. Muse
+//	         refuses a repeated -c key, so session.CoalesceMuseDeveloperPrompt
+//	         merges every fragment into one slot at the end of Prepare.
 //
 // codex is intentionally NOT in the default list: it has no system-
 // prompt CLI flag, so the only path is `<CODEX_HOME>/instructions.md`,
@@ -1064,7 +1071,7 @@ func integrationMCPAllowed(providerID string, accountBound bool) bool {
 // Adding a new provider here requires a matching arm in injectSkillsFor.
 func providerSupportsSkills(id string) bool {
 	switch id {
-	case "claude", "antigravity", "opencode", "grok":
+	case "claude", "antigravity", "opencode", "grok", "muse":
 		return true
 	default:
 		return false
@@ -1191,6 +1198,11 @@ func injectSkillsFor(providerID, baseDir string, loaded []skills.Skill, out *ses
 		// --rules fragment; merged with the other grok fragments by the
 		// Resolve-level session.CoalesceRulesArgs finalizer.
 		out.Args = append(out.Args, "--rules", index)
+		return nil
+	case "muse":
+		// developer-prompt fragment; merged with the other muse fragments
+		// by the Resolve-level session.CoalesceMuseDeveloperPrompt finalizer.
+		out.Args = append(out.Args, museDeveloperPromptArgs(index)...)
 		return nil
 	case "antigravity":
 		// agy reads AGENTS.md from --add-dir'd workspace dirs.
@@ -1720,6 +1732,17 @@ func injectSessionIDFor(ctx context.Context, providerID string, out *session.Pre
 			return true
 		}
 		return false
+	case "muse":
+		// muse has no pre-assignable session id. A restart resumes the
+		// workspace's most recent session with `resume --last` (set by the
+		// manager on reactivation); root options may sit on either side of
+		// the subcommand, so appending it here is safe. Fresh spawns carry
+		// no signal and start clean.
+		if session.MuseContinueFromContext(ctx) {
+			out.Args = append(out.Args, "resume", "--last")
+			return true
+		}
+		return false
 	}
 	return false
 }
@@ -1765,6 +1788,9 @@ func injectMemoryGuidanceFor(providerID, baseDir string, out *session.PrepareOut
 		// Resolve-level session.CoalesceRulesArgs finalizer.
 		out.Args = append(out.Args, "--rules", memoryGuidanceText)
 		return nil
+	case "muse":
+		out.Args = append(out.Args, museDeveloperPromptArgs(memoryGuidanceText)...)
+		return nil
 	}
 	// Other providers: silently skip — they don't have an MCP
 	// surface yet so the memory MCP wouldn't be attached anyway.
@@ -1809,6 +1835,8 @@ func bypassArgsFor(providerID string) []string {
 		return []string{"--dangerously-skip-permissions"}
 	case "codex":
 		return []string{"--dangerously-bypass-approvals-and-sandbox"}
+	case "muse":
+		return []string{"--yolo"}
 	}
 	return nil
 }
@@ -1885,6 +1913,11 @@ func injectAmbientMemoryFor(providerID, baseDir, text string, out *session.Prepa
 		// Resolve-level finalizer session.CoalesceRulesArgs merges them into the
 		// single allowed slot.
 		out.Args = append(out.Args, "--rules", text)
+		return nil
+	case "muse":
+		// Same per-run developer-prompt channel as the skill index; the
+		// Resolve-level finalizer merges the fragments.
+		out.Args = append(out.Args, museDeveloperPromptArgs(text)...)
 		return nil
 	}
 	return nil

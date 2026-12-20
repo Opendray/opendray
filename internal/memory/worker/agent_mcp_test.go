@@ -13,6 +13,7 @@ func TestMCPToolApprovalArgs(t *testing.T) {
 		"claude":      {"--allowedTools", "mcp__opendray-memory"},
 		"grok":        {"--always-approve"},
 		"opencode":    {"--dangerously-skip-permissions"},
+		"muse":        {"--disable-approval"},
 		"antigravity": nil,
 		"codex":       nil,
 	}

@@ -85,7 +85,7 @@ func (w *AgentWorker) Kind() WorkerKind { return WorkerAgent }
 
 func (w *AgentWorker) Run(ctx context.Context, req Request) (Response, error) {
 	switch w.cfg.ProviderID {
-	case "claude", "codex", "antigravity", "grok", "opencode":
+	case "claude", "codex", "antigravity", "grok", "opencode", "muse":
 	default:
 		return Response{}, ErrAgentUnsupported
 	}
@@ -178,11 +178,11 @@ func (w *AgentWorker) Run(ctx context.Context, req Request) (Response, error) {
 		// severed by an upstream byte-slice truncation) rather than fail the
 		// call. arg-based CLIs (agy/grok/opencode) don't hit this path.
 		input = strings.ToValidUTF8(combinedPrompt(req), "�")
-	case "antigravity", "grok", "opencode":
+	case "antigravity", "grok", "opencode", "muse":
 		// These CLIs take the prompt as a command-line ARG, not from stdin
 		// (agy via --print, grok via -p, opencode as `run`'s positional
-		// message — see buildCommand). Feeding stdin too is ignored, so
-		// send nothing.
+		// message, muse as `exec`'s positional prompt — see buildCommand).
+		// Feeding stdin too is ignored, so send nothing.
 		input = ""
 	}
 	go func() {
@@ -257,6 +257,9 @@ func (w *AgentWorker) effectiveHome(ctx context.Context) string {
 //   - grok / opencode auto-DENY tool approvals in headless mode unless told to
 //     approve; the read-only memory server is the only tool source and the CLI
 //     runs in a throwaway scratch dir, so blanket approval is safe here.
+//   - muse would hold MCP calls for an approval nobody can give; its
+//     buildCommand disables shell and workspace writes, so
+//     --disable-approval leaves only read tools and the memory server.
 //   - antigravity already carries --dangerously-skip-permissions from
 //     buildCommand; codex exec auto-runs configured MCP tools while its
 //     read-only sandbox still blocks its own file/shell writes.
@@ -268,6 +271,10 @@ func mcpToolApprovalArgs(providerID string) []string {
 		return []string{"--always-approve"}
 	case "opencode":
 		return []string{"--dangerously-skip-permissions"}
+	case "muse":
+		// buildCommand already disables shell and workspace writes, so
+		// turning approval off only lets the read-only memory tools run.
+		return []string{"--disable-approval"}
 	default:
 		return nil
 	}
@@ -394,6 +401,19 @@ func (w *AgentWorker) buildCommand(req Request, sessionID, scratch string) ([]st
 		if w.cfg.Model != "" {
 			args = append(args, "--model", w.cfg.Model)
 		}
+		return args, nil, nil
+	case "muse":
+		// `muse exec <prompt>` is the headless path; stdout carries only the
+		// agent's final output (notices go to stderr). No system-prompt
+		// flag is used, so the system block is folded into the prompt like
+		// grok/opencode. A worker reply must never write or run commands:
+		// --disable-shell and --disable-write remove both surfaces, and
+		// --no-session-log keeps these chores out of the user's /resume list.
+		args := []string{"exec", "--disable-shell", "--disable-write", "--no-session-log"}
+		if w.cfg.Model != "" {
+			args = append(args, "--model", w.cfg.Model)
+		}
+		args = append(args, combinedPrompt(req))
 		return args, nil, nil
 	}
 	return nil, nil, ErrAgentUnsupported

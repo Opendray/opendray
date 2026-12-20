@@ -49,6 +49,9 @@ const BYPASS_FLAGS: Record<string, string[]> = {
   // grok's documented auto-approve (its manifest maps bypassPermissions →
   // --always-approve): approve every tool execution, no prompts.
   grok: ['--always-approve'],
+  // muse's --yolo disables approval prompts and the sandbox and trusts the
+  // workspace for the run (its manifest maps bypassPermissions → --yolo).
+  muse: ['--yolo'],
 }
 
 // i18n key suffix per provider for the bypass toggle label. Different
@@ -60,6 +63,7 @@ const BYPASS_LABEL_KEY: Record<string, string> = {
   antigravity: 'web.sessions.spawn.bypassAntigravity',
   opencode: 'web.sessions.spawn.bypassOpencode',
   grok: 'web.sessions.spawn.bypassGrok',
+  muse: 'web.sessions.spawn.bypassMuse',
 }
 
 export function SpawnDialog({

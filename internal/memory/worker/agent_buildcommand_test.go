@@ -182,3 +182,46 @@ func TestBuildCommand_GrokUsesSinglePrompt(t *testing.T) {
 		t.Errorf("grok must pass the pinned -m model; got %v", args)
 	}
 }
+
+func TestBuildCommand_MuseUsesReadOnlyExec(t *testing.T) {
+	w := &AgentWorker{cfg: Config{ProviderID: "muse", Model: "muse-spark-1.2"}}
+	args, env, err := w.buildCommand(Request{
+		SystemPrompt:             "you are a judge",
+		UserInput:                "rate this",
+		ResponseFormatJSONSchema: `{"type":"object"}`,
+	}, "sid", t.TempDir())
+	if err != nil {
+		t.Fatalf("buildCommand: %v", err)
+	}
+	if len(args) == 0 || args[0] != "exec" {
+		t.Fatalf("muse must use the `exec` subcommand first; got %v", args)
+	}
+	// A worker reply must never write or run commands.
+	for _, want := range []string{"--disable-shell", "--disable-write", "--no-session-log"} {
+		if !argsContain(args, want) {
+			t.Errorf("muse worker must pass %s; got %v", want, args)
+		}
+	}
+	if argsContain(args, "--yolo") || argsContain(args, "--disable-sandbox") {
+		t.Errorf("muse worker must not drop guardrails; got %v", args)
+	}
+	if !argsContain(args, "--model") || !argsContain(args, "muse-spark-1.2") {
+		t.Errorf("muse must pass the pinned --model; got %v", args)
+	}
+	prompt := args[len(args)-1]
+	for _, want := range []string{"you are a judge", "rate this", "JSON object"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("muse prompt must fold %q; got %q", want, prompt)
+		}
+	}
+	if len(env) != 0 {
+		t.Errorf("muse worker needs no extra env; got %v", env)
+	}
+}
+
+func TestConfigValidate_MuseAgentAllowed(t *testing.T) {
+	c := Config{Task: TaskGatekeeper, Kind: WorkerAgent, ProviderID: "muse"}
+	if err := c.Valid(); err != nil {
+		t.Errorf("muse agent worker must validate: %v", err)
+	}
+}
