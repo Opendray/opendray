@@ -409,7 +409,11 @@ func (w *AgentWorker) buildCommand(req Request, sessionID, scratch string) ([]st
 		// grok/opencode. A worker reply must never write or run commands:
 		// --disable-shell and --disable-write remove both surfaces, and
 		// --no-session-log keeps these chores out of the user's /resume list.
-		args := []string{"exec", "--disable-shell", "--disable-write", "--no-session-log"}
+		// Muse loads no MCP servers in an untrusted workspace (verified with
+		// muse 1.5.1), so --trust-workspace is required for the memory tools;
+		// the cwd is the worker's empty scratch dir, so trusting it loads no
+		// project rules, skills or hooks.
+		args := []string{"exec", "--disable-shell", "--disable-write", "--no-session-log", "--trust-workspace"}
 		if w.cfg.Model != "" {
 			args = append(args, "--model", w.cfg.Model)
 		}

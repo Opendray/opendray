@@ -197,7 +197,7 @@ func TestBuildCommand_MuseUsesReadOnlyExec(t *testing.T) {
 		t.Fatalf("muse must use the `exec` subcommand first; got %v", args)
 	}
 	// A worker reply must never write or run commands.
-	for _, want := range []string{"--disable-shell", "--disable-write", "--no-session-log"} {
+	for _, want := range []string{"--disable-shell", "--disable-write", "--no-session-log", "--trust-workspace"} {
 		if !argsContain(args, want) {
 			t.Errorf("muse worker must pass %s; got %v", want, args)
 		}

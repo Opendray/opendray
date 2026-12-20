@@ -57,8 +57,8 @@ func TestRenderMuseMCP_StdioUsesEnvReferences(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, a := range args {
-		if strings.Contains(a, "SECRET") {
-			t.Fatalf("a secret value leaked into argv: %q", a)
+		if strings.Contains(a, "odk_live_SECRET") {
+			t.Fatalf("an env value leaked into argv: %q", a)
 		}
 	}
 	spec := museSpec(t, args, "opendray-memory")
@@ -68,9 +68,10 @@ func TestRenderMuseMCP_StdioUsesEnvReferences(t *testing.T) {
 	if spec["mode"] != "optional" {
 		t.Errorf("every server must be optional so one failure cannot abort the run; got %v", spec["mode"])
 	}
+	// muse never expands ${VAR} in args, so they must be passed verbatim.
 	a := spec["args"].([]any)
-	if expand(t, env, a[0]) != "mcp-memory" || expand(t, env, a[1]) != "--token=SECRET-ARG" {
-		t.Errorf("args did not round-trip through env: %v", a)
+	if len(a) != 2 || a[0] != "mcp-memory" || a[1] != "--token=SECRET-ARG" {
+		t.Errorf("args must be literal: %v", a)
 	}
 	e := spec["env"].(map[string]any)
 	if expand(t, env, e["OPENDRAY_API_KEY"]) != "odk_live_SECRET" {
@@ -97,8 +98,8 @@ func TestRenderMuseMCP_HTTPAndSSE(t *testing.T) {
 	if spec["transport"] != "streamable_http" {
 		t.Errorf("http must map to streamable_http, got %v", spec["transport"])
 	}
-	if expand(t, env, spec["url"]) != "https://example.test/mcp?k=SECRET" {
-		t.Errorf("url did not round-trip")
+	if spec["url"] != "https://example.test/mcp?k=SECRET" {
+		t.Errorf("url must be a literal, got %v", spec["url"])
 	}
 	h := spec["headers"].(map[string]any)
 	if expand(t, env, h["Authorization"]) != "Bearer SECRET" {
@@ -231,5 +232,23 @@ func TestRenderMuseMCP_EscapesPlaceholders(t *testing.T) {
 	}
 	if plain != "pa$$word$x" {
 		t.Errorf("values without ${ must pass through unchanged: %q", plain)
+	}
+}
+
+// muse expands ${...} in urls, so an unresolved placeholder must be escaped;
+// args are never expanded, so they must stay verbatim.
+func TestRenderMuseMCP_URLEscapedArgsVerbatim(t *testing.T) {
+	args, _, err := renderMuseMCP([]MCPServer{
+		{Name: "h", Transport: "http", URL: "https://e.test/${UNSET}"},
+		{Name: "s", Command: "c", Args: []string{"--x=${UNSET}"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u := museSpec(t, args, "h")["url"]; u != "https://e.test/$${UNSET}" {
+		t.Errorf("url placeholder not escaped: %v", u)
+	}
+	if a := museSpec(t, args, "s")["args"].([]any); a[0] != "--x=${UNSET}" {
+		t.Errorf("args must be verbatim: %v", a)
 	}
 }

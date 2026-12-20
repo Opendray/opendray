@@ -14,10 +14,17 @@ import (
 // ~/.config/muse:
 //
 //   - MCP servers go in as one `-c mcp_servers.<name>=<json>` per server.
-//     Muse refuses `-c mcp_servers=<whole map>` and refuses any literal
-//     secret-looking leaf ("secret leaves need exactly one whole-value
-//     ${VAR}"), so every env / header / arg / url value is passed as a
-//     ${VAR} reference and the real value goes into the spawn env.
+//     Muse refuses `-c mcp_servers=<whole map>`. Its field rules (verified
+//     against muse 1.5.1) decide how each value travels:
+//       env     - every leaf is a secret: a literal (even "") is refused, a
+//                 whole-value ${VAR} is expanded. Passed as a reference.
+//       headers - secret-looking literals are refused; references are
+//                 expanded. Passed as a reference.
+//       url     - literal accepted and ${...} inside it expanded. Passed as
+//                 an escaped literal.
+//       args    - literal accepted and never expanded (a reference would
+//                 reach the server as the text "${VAR}"). Passed verbatim.
+//     Referenced values go into the spawn env, never into argv.
 //   - System-prompt text (skill index, memory guidance, banners, recap,
 //     integration prompt) goes in as `-c run.developer_prompt=<json>`.
 //     Muse refuses a repeated -c key, so each injector emits its own
@@ -52,9 +59,8 @@ func renderMuseMCP(servers []MCPServer) ([]string, map[string]string, error) {
 		if prev, dup := seen[key]; dup {
 			return nil, nil, fmt.Errorf("MCP servers %q and %q map to the same Muse name %q; rename one", prev, s.Name, key)
 		}
-		// Muse treats every env leaf as a secret and refuses any literal,
-		// even an empty string, so empty values get a reference too (a
-		// variable set to "" satisfies muse's "set variable" rule).
+		// Empty values get a reference too: muse refuses a literal "" env
+		// leaf, and a variable set to "" satisfies its "set variable" rule.
 		ref := func(field, value string) string {
 			name := fmt.Sprintf("%s%d_%s", museEnvPrefix, i, field)
 			env[name] = museEscape(value)
@@ -68,7 +74,7 @@ func renderMuseMCP(servers []MCPServer) ([]string, map[string]string, error) {
 			if s.URL == "" {
 				continue
 			}
-			spec = map[string]any{"transport": "streamable_http", "url": ref("URL", s.URL)}
+			spec = map[string]any{"transport": "streamable_http", "url": museEscape(s.URL)}
 			if len(s.Headers) > 0 {
 				h := map[string]string{}
 				for j, k := range sortedKeys(s.Headers) {
@@ -82,11 +88,7 @@ func renderMuseMCP(servers []MCPServer) ([]string, map[string]string, error) {
 			}
 			spec = map[string]any{"transport": "stdio", "command": s.Command}
 			if len(s.Args) > 0 {
-				a := make([]string, len(s.Args))
-				for j, v := range s.Args {
-					a[j] = ref(fmt.Sprintf("A%d", j), v)
-				}
-				spec["args"] = a
+				spec["args"] = append([]string(nil), s.Args...)
 			}
 			if len(s.Env) > 0 {
 				e := map[string]string{}
@@ -110,8 +112,9 @@ func renderMuseMCP(servers []MCPServer) ([]string, map[string]string, error) {
 	return args, env, nil
 }
 
-// museEscape protects a literal "${" inside a value. Muse interpolates the
-// values its ${VAR} references expand to, so an unresolved placeholder left
+// museEscape protects a literal "${" inside an env/header value or a url.
+// Muse interpolates those (including what a ${VAR} reference expands to), so
+// an unresolved placeholder left
 // by resolveMCPSecrets (e.g. "${NOTION_TOKEN}" when that secret is unset)
 // would otherwise be rejected — and one rejected server disables MCP for
 // the whole run. "$${" is muse's documented escape for a literal "${".
