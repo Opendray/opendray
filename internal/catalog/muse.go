@@ -196,16 +196,19 @@ func museEscape(value string) string {
 // a run in cwd, which a `-c mcp_servers.<name>` may not redefine ("refusing
 // run: the server name is reserved"). Verified with muse 1.5.1, exact and
 // case-sensitive:
-//   - keys of "mcp_servers" in the user settings file
-//     ($XDG_CONFIG_HOME/muse/settings.json, else ~/.config/muse/settings.json),
-//     even a disabled entry;
-//   - keys of "mcpServers" in <cwd>/.mcp.json (muse reads it in a trusted
-//     workspace; parent directories are not read).
+//   - keys of "mcpServers" (what `muse mcp add` writes) and of the legacy
+//     "mcp_servers" in the user settings file ($XDG_CONFIG_HOME/muse/
+//     settings.json, else ~/.config/muse/settings.json), even a disabled
+//     entry;
+//   - keys of "mcpServers" in every .mcp.json from cwd up to and including
+//     the git repository root (a worktree's root counts). Outside a git
+//     repository only cwd's .mcp.json is read; directories below cwd and
+//     above the repository root are never read.
 //
 // Missing or unreadable files contribute nothing.
 func museReservedMCPNames(cwd, home string) map[string]bool {
 	out := map[string]bool{}
-	add := func(path, field string) {
+	add := func(path string, fields ...string) {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return
@@ -214,12 +217,14 @@ func museReservedMCPNames(cwd, home string) map[string]bool {
 		if json.Unmarshal(data, &doc) != nil {
 			return
 		}
-		var servers map[string]json.RawMessage
-		if json.Unmarshal(doc[field], &servers) != nil {
-			return
-		}
-		for name := range servers {
-			out[name] = true
+		for _, field := range fields {
+			var servers map[string]json.RawMessage
+			if json.Unmarshal(doc[field], &servers) != nil {
+				continue
+			}
+			for name := range servers {
+				out[name] = true
+			}
 		}
 	}
 	cfg := os.Getenv("XDG_CONFIG_HOME")
@@ -232,12 +237,49 @@ func museReservedMCPNames(cwd, home string) map[string]bool {
 		}
 	}
 	if cfg != "" {
-		add(filepath.Join(cfg, "muse", "settings.json"), "mcp_servers")
+		add(filepath.Join(cfg, "muse", "settings.json"), "mcpServers", "mcp_servers")
 	}
-	if cwd != "" {
-		add(filepath.Join(cwd, ".mcp.json"), "mcpServers")
+	for _, dir := range museProjectMCPDirs(cwd) {
+		add(filepath.Join(dir, ".mcp.json"), "mcpServers")
 	}
 	return out
+}
+
+// museProjectMCPDirs lists the directories whose .mcp.json muse reads for a
+// run in cwd: cwd and its ancestors up to the git repository root, or just
+// cwd outside a repository.
+func museProjectMCPDirs(cwd string) []string {
+	if cwd == "" {
+		return nil
+	}
+	cwd = filepath.Clean(cwd)
+	var dirs []string
+	for dir := cwd; ; {
+		dirs = append(dirs, dir)
+		if isGitRoot(dir) {
+			return dirs
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return []string{cwd} // no repository: muse reads cwd only
+		}
+		dir = parent
+	}
+}
+
+// isGitRoot reports whether dir is a git repository or worktree root: it
+// holds a .git directory with a HEAD file, or a .git file (worktrees and
+// submodules). An empty .git directory is not a repository to git or muse.
+func isGitRoot(dir string) bool {
+	fi, err := os.Stat(filepath.Join(dir, ".git"))
+	if err != nil {
+		return false
+	}
+	if !fi.IsDir() {
+		return true
+	}
+	_, err = os.Stat(filepath.Join(dir, ".git", "HEAD"))
+	return err == nil
 }
 
 // museDeveloperPromptArgs wraps text as one developer-prompt fragment.

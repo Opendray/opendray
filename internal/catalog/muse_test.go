@@ -327,3 +327,64 @@ func TestMuseReservedMCPNames_HomeFallbackAndBadFiles(t *testing.T) {
 		t.Errorf("want only x from ~/.config/muse/settings.json, got %v", got)
 	}
 }
+
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestMuseReservedMCPNames_SettingsBothKeys(t *testing.T) {
+	cfg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", cfg)
+	writeFile(t, filepath.Join(cfg, "muse", "settings.json"),
+		`{"schema_version":1,"mcpServers":{"added":{"transport":"stdio","command":"x"}},"mcp_servers":{"legacy":{"enabled":false}}}`)
+	got := museReservedMCPNames(t.TempDir(), "")
+	if !got["added"] || !got["legacy"] || len(got) != 2 {
+		t.Errorf("want both the mcpServers (muse mcp add) and legacy mcp_servers keys; got %v", got)
+	}
+}
+
+func TestMuseReservedMCPNames_ProjectLevels(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	mcp := func(name string) string { return `{"mcpServers":{"` + name + `":{"command":"x"}}}` }
+
+	repo := t.TempDir()
+	writeFile(t, filepath.Join(repo, ".git", "HEAD"), "ref: refs/heads/main\n")
+	writeFile(t, filepath.Join(repo, ".mcp.json"), mcp("root"))
+	writeFile(t, filepath.Join(repo, "a", ".mcp.json"), mcp("middle"))
+	writeFile(t, filepath.Join(repo, "a", "b", "c", ".mcp.json"), mcp("cwd"))
+	writeFile(t, filepath.Join(repo, "a", "b", "c", "below", ".mcp.json"), mcp("below"))
+	writeFile(t, filepath.Join(filepath.Dir(repo), ".mcp.json"), mcp("above"))
+	got := museReservedMCPNames(filepath.Join(repo, "a", "b", "c"), "")
+	for _, want := range []string{"root", "middle", "cwd"} {
+		if !got[want] {
+			t.Errorf("in a repo, .mcp.json from cwd up to the root is read; missing %q in %v", want, got)
+		}
+	}
+	if got["below"] || got["above"] {
+		t.Errorf("dirs below cwd and above the repo root are not read; got %v", got)
+	}
+
+	wt := t.TempDir() // worktree: .git is a file
+	writeFile(t, filepath.Join(wt, ".git"), "gitdir: /elsewhere\n")
+	writeFile(t, filepath.Join(wt, ".mcp.json"), mcp("wtroot"))
+	if !museReservedMCPNames(filepath.Join(wt, "sub"), "")["wtroot"] {
+		t.Error("a worktree root (.git file) bounds the walk and its .mcp.json is read")
+	}
+
+	plain := t.TempDir() // no repo, and an empty .git dir is not one
+	if err := os.MkdirAll(filepath.Join(plain, ".git"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(plain, ".mcp.json"), mcp("parent"))
+	writeFile(t, filepath.Join(plain, "a", ".mcp.json"), mcp("here"))
+	got = museReservedMCPNames(filepath.Join(plain, "a"), "")
+	if !got["here"] || got["parent"] {
+		t.Errorf("outside a repo only cwd's .mcp.json is read; got %v", got)
+	}
+}
