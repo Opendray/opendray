@@ -171,6 +171,11 @@ class CustomTextEditState extends State<CustomTextEdit> with TextInputClient {
         autocorrect: true,
         enableSuggestions: true,
         enableIMEPersonalizedLearning: true,
+        // iOS smart punctuation must never reach a terminal: with a plain
+        // text keyboard type it rewrites '"' into curly quotes and '--'
+        // into an em dash before the bytes hit the PTY.
+        smartDashesType: SmartDashesType.disabled,
+        smartQuotesType: SmartQuotesType.disabled,
       );
 
       _connection = TextInput.attach(this, config);
