@@ -162,6 +162,136 @@ func TestSendCard_RendersInteractiveCard(t *testing.T) {
 	if len(elements) < 2 {
 		t.Fatalf("elements = %v", elements)
 	}
+	if cardContainsTag(t, card2, "action") {
+		t.Fatalf("card contains removed Card JSON 2.0 action tag: %v", elements)
+	}
+	row, ok := elements[1].(map[string]any)
+	if !ok || row["tag"] != "column_set" {
+		t.Fatalf("button row = %v, want column_set", elements[1])
+	}
+	cols, _ := row["columns"].([]any)
+	if len(cols) != 2 {
+		t.Fatalf("columns = %v", cols)
+	}
+	col, _ := cols[0].(map[string]any)
+	btns, _ := col["elements"].([]any)
+	btn, _ := btns[0].(map[string]any)
+	if btn["tag"] != "button" || btn["type"] != "primary" {
+		t.Fatalf("button = %v", btn)
+	}
+	behaviors, _ := btn["behaviors"].([]any)
+	if len(behaviors) != 1 {
+		t.Fatalf("behaviors = %v", behaviors)
+	}
+	behavior, _ := behaviors[0].(map[string]any)
+	value, _ := behavior["value"].(map[string]any)
+	if behavior["type"] != "callback" || value["action"] != "cmd:/resume" {
+		t.Fatalf("callback behavior = %v", behavior)
+	}
+}
+
+func cardContainsTag(t *testing.T, card map[string]any, tag string) bool {
+	t.Helper()
+	raw, err := json.Marshal(card)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded any
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	var walk func(any) bool
+	walk = func(v any) bool {
+		switch x := v.(type) {
+		case map[string]any:
+			if x["tag"] == tag {
+				return true
+			}
+			for _, child := range x {
+				if walk(child) {
+					return true
+				}
+			}
+		case []any:
+			for _, child := range x {
+				if walk(child) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	return walk(decoded)
+}
+
+func TestRenderCard_SelectIsDirectComponent(t *testing.T) {
+	card := &channel.Card{Elements: []channel.CardElement{
+		channel.CardSelect{Placeholder: "Pick one", Options: []channel.CardSelectOption{{Text: "One", Value: "1"}}, CallbackPrefix: "sel:"},
+	}}
+	out := renderCard(card)
+	if cardContainsTag(t, out, "action") {
+		t.Fatal("select card contains removed action tag")
+	}
+	elements := out["body"].(map[string]any)["elements"].([]map[string]any)
+	if len(elements) != 1 || elements[0]["tag"] != "select_static" {
+		t.Fatalf("elements = %v", elements)
+	}
+	behaviors, _ := elements[0]["behaviors"].([]map[string]any)
+	if len(behaviors) != 1 || behaviors[0]["type"] != "callback" {
+		t.Fatalf("behaviors = %v", behaviors)
+	}
+}
+
+func TestSendCard_FallsBackToTextWhenCardRejected(t *testing.T) {
+	var (
+		mu       sync.Mutex
+		requests []map[string]any
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		defer r.Body.Close()
+		if r.URL.Path == "/open-apis/auth/v3/tenant_access_token/internal" {
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": 0, "tenant_access_token": "t-abc", "expire": 7200})
+			return
+		}
+		var payload map[string]any
+		_ = json.Unmarshal(body, &payload)
+		mu.Lock()
+		requests = append(requests, payload)
+		mu.Unlock()
+		if payload["msg_type"] == "interactive" {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"code":230099,"msg":"cards of schema V2 no longer support this capability; unsupported tag action"}`))
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"code": 0, "msg": "ok"})
+	}))
+	defer srv.Close()
+	patchAPI(t, srv.URL)
+
+	c, err := New("ch_x", json.RawMessage(`{"app_id":"A","app_secret":"S","chat_id":"oc_abc"}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	card := &channel.Card{Elements: []channel.CardElement{
+		channel.CardMarkdown{Content: "Choose a session"},
+		channel.CardActions{Buttons: [][]channel.ButtonOption{{{Text: "Talk to", Value: "cmd:/select s1", Style: "primary"}}}},
+	}}
+	if err := c.(channel.CardSender).SendCard(context.Background(), channel.ChannelMessage{}, card); err != nil {
+		t.Fatalf("SendCard fallback failed: %v", err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(requests) != 2 {
+		t.Fatalf("requests = %d, want 2 (interactive then text)", len(requests))
+	}
+	if requests[0]["msg_type"] != "interactive" || requests[1]["msg_type"] != "text" {
+		t.Fatalf("msg types = %v, %v", requests[0]["msg_type"], requests[1]["msg_type"])
+	}
+	content, _ := requests[1]["content"].(string)
+	if !strings.Contains(content, "Choose a session") || !strings.Contains(content, "[Talk to]") {
+		t.Fatalf("fallback content = %q", content)
+	}
 }
 
 func TestHandleWebhook_URLVerification(t *testing.T) {
