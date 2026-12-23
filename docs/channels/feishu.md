@@ -74,8 +74,9 @@ Channels → New channel → kind `Feishu`.
   Strategy; when set, opendray decrypts the AES-256-CBC event payloads.
 - **API base** (optional): set to `https://open.larksuite.com` for Lark
   International, or leave blank for Feishu China
-  (`https://open.feishu.cn`). The same override is available through the
-  `OPENDRAY_FEISHU_API_BASE` environment variable.
+  (`https://open.feishu.cn`). Only those two exact origins are accepted
+  in channel config. The `OPENDRAY_FEISHU_API_BASE` environment variable
+  can override the origin for proxies or local development.
 - **Default chat ID** (optional) from step 5.
 
 Save with **Enabled = on**. After save, **open the channel card and

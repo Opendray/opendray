@@ -352,6 +352,41 @@ func TestNew_APIBase(t *testing.T) {
 	}
 }
 
+func TestNew_APIBaseRejectsUnsafeConfig(t *testing.T) {
+	for _, raw := range []string{
+		`{"app_id":"A","app_secret":"S","api_base":"http://open.feishu.cn"}`,
+		`{"app_id":"A","app_secret":"S","api_base":"https://example.com"}`,
+		`{"app_id":"A","app_secret":"S","api_base":"https://open.feishu.cn/proxy"}`,
+		`{"app_id":"A","app_secret":"S","api_base":"https://user:pass@open.feishu.cn"}`,
+	} {
+		if _, err := New("ch_x", json.RawMessage(raw), nil); err == nil {
+			t.Errorf("expected api_base rejection for %s", raw)
+		}
+	}
+}
+
+func TestNew_APIBaseEnvOverride(t *testing.T) {
+	t.Setenv("OPENDRAY_FEISHU_API_BASE", "http://127.0.0.1:9999/")
+	c, err := New("ch_x", json.RawMessage(`{"app_id":"A","app_secret":"S"}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.(*Feishu).apiURL("/open-apis/x"); got != "http://127.0.0.1:9999/open-apis/x" {
+		t.Errorf("apiURL = %q", got)
+	}
+}
+
+func TestHandleWebhook_EncryptedBadCiphertext(t *testing.T) {
+	c, _ := New("ch_x", json.RawMessage(`{"app_id":"A","app_secret":"S","encrypt_key":"test-encrypt-key"}`), nil)
+	body := []byte(`{"encrypt":"bm90LWEtdmFsaWQtY2lwaGVydGV4dA=="}`)
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/channels/ch_x/webhook", bytes.NewReader(body))
+	w := httptest.NewRecorder()
+	c.(*Feishu).HandleWebhook(w, r)
+	if w.Code != http.StatusBadRequest {
+		t.Errorf("status = %d, want 400", w.Code)
+	}
+}
+
 func TestCapabilities(t *testing.T) {
 	c, _ := New("ch_x", json.RawMessage(`{"app_id":"A","app_secret":"S"}`), nil)
 	caps := channel.Capabilities(c)

@@ -30,6 +30,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -43,6 +44,14 @@ const (
 	httpTimeout = 30 * time.Second
 	tokenSlack  = 5 * time.Minute // refresh this much before expiry
 )
+
+// knownAPIHosts restricts the channel-config api_base to Feishu/Lark's
+// official API origins. The operator env override remains available for
+// proxies and local development.
+var knownAPIHosts = map[string]bool{
+	"open.feishu.cn":     true,
+	"open.larksuite.com": true,
+}
 
 // Test seam.
 var apiBaseOverride = ""
@@ -89,7 +98,7 @@ type ReplyCtx struct {
 type Feishu struct {
 	id      string
 	cfg     config
-	apiBase string
+	baseURL string
 	log     *slog.Logger
 	client  *http.Client
 
@@ -117,22 +126,52 @@ func New(id string, raw json.RawMessage, log *slog.Logger) (channel.Channel, err
 	// (China) uses https://open.feishu.cn. Prefer the channel's explicit
 	// api_base, then an operator env override, then the package default.
 	// Leaving it empty preserves the apiBaseOverride seam used by tests.
-	base := strings.TrimRight(strings.TrimSpace(cfg.APIBase), "/")
-	if base == "" {
-		base = strings.TrimRight(strings.TrimSpace(os.Getenv("OPENDRAY_FEISHU_API_BASE")), "/")
+	base := strings.TrimSpace(cfg.APIBase)
+	if base != "" {
+		normalized, err := normalizeAPIBase(base, false)
+		if err != nil {
+			return nil, fmt.Errorf("feishu: api_base: %w", err)
+		}
+		base = normalized
+	} else if envBase := strings.TrimSpace(os.Getenv("OPENDRAY_FEISHU_API_BASE")); envBase != "" {
+		normalized, err := normalizeAPIBase(envBase, true)
+		if err != nil {
+			return nil, fmt.Errorf("feishu: OPENDRAY_FEISHU_API_BASE: %w", err)
+		}
+		base = normalized
 	}
 	return &Feishu{
 		id:      id,
 		cfg:     cfg,
-		apiBase: base,
+		baseURL: base,
 		log:     log.With("channel", "feishu", "channel_id", id),
 		client:  &http.Client{Timeout: httpTimeout},
 	}, nil
 }
 
+// normalizeAPIBase validates and canonicalises an API origin. Channel
+// config is restricted to the official Feishu/Lark hosts (an admin can
+// otherwise point app_secret at an arbitrary endpoint); operator env
+// overrides may target another http(s) origin for proxies/tests.
+func normalizeAPIBase(raw string, allowAnyHost bool) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return "", errors.New("must be an http(s) origin without credentials, query or fragment")
+	}
+	if u.Scheme != "https" && !(allowAnyHost && u.Scheme == "http") {
+		return "", errors.New("must use https")
+	}
+	if !allowAnyHost {
+		if !knownAPIHosts[strings.ToLower(u.Hostname())] || u.Port() != "" || (u.Path != "" && u.Path != "/") {
+			return "", errors.New("must be https://open.feishu.cn or https://open.larksuite.com")
+		}
+	}
+	return strings.TrimRight(u.String(), "/"), nil
+}
+
 func (f *Feishu) apiURL(path string) string {
-	if f.apiBase != "" {
-		return f.apiBase + path
+	if f.baseURL != "" {
+		return f.baseURL + path
 	}
 	return apiURL(path)
 }
