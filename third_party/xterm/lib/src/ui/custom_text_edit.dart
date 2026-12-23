@@ -117,6 +117,8 @@ class CustomTextEditState extends State<CustomTextEdit> with TextInputClient {
   }
 
   void setEditableRect(Rect rect, Rect caretRect) {
+    _lastCaretRect = caretRect;
+
     if (!hasInputConnection) {
       return;
     }
@@ -127,6 +129,10 @@ class CustomTextEditState extends State<CustomTextEdit> with TextInputClient {
     );
 
     _connection?.setCaretRect(caretRect);
+
+    if (!_currentEditingState.composing.isCollapsed) {
+      _connection?.setComposingRect(caretRect);
+    }
   }
 
   void _onFocusChange() {
@@ -217,12 +223,23 @@ class CustomTextEditState extends State<CustomTextEdit> with TextInputClient {
     return null;
   }
 
+  Rect? _lastCaretRect;
+
   @override
   void updateEditingValue(TextEditingValue value) {
     _currentEditingState = value;
 
     // Get input after composing is done
     if (!_currentEditingState.composing.isCollapsed) {
+      // iOS gates the IME candidates view (the pinyin/kana character picker)
+      // on the framework reporting where the marked text sits: until a
+      // TextInput.setMarkedTextRect arrives, firstRectForRange answers
+      // kInvalidFirstRect and the system keeps the picker hidden. The engine
+      // explicitly accepts a caret-sized rect here.
+      final caretRect = _lastCaretRect;
+      if (caretRect != null) {
+        _connection?.setComposingRect(caretRect);
+      }
       final text = _currentEditingState.text;
       final composingText = _currentEditingState.composing.textInside(text);
       widget.onComposing(composingText);
