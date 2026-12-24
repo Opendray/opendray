@@ -56,9 +56,9 @@ export interface TerminalHandle {
 // iPhone/iPad detection. iPadOS 13+ reports itself as "MacIntel", so
 // disambiguate a real iPad (multi-point touchscreen) from a desktop
 // Mac (maxTouchPoints 0). A trackpad-equipped iPad still has the
-// touchscreen, so maxTouchPoints stays >1. Used only to opt the
-// terminal into the composition-drift CSS workaround below — never for
-// feature gating, so a false negative just leaves stock behaviour.
+// touchscreen, so maxTouchPoints stays >1. Used only for iOS-specific
+// IME workarounds (the composition-drift CSS class and the IME text
+// recovery shim), where a false negative just leaves stock behaviour.
 const IS_IOS =
   typeof navigator !== 'undefined' &&
   (/iP(hone|ad|od)/.test(navigator.platform) ||
@@ -321,6 +321,125 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
       sendSize(cols, rows)
     })
 
+    // iOS IME text recovery. On iOS Safari, a Chinese (or other IME)
+    // keyboard inserts punctuation (，。！？), and spaces after CJK text,
+    // WITHOUT composition events: the character arrives only as an
+    // `input` event (inputType 'insertText') preceded by an IME-sentinel
+    // keydown (keyCode 229 / key 'Unidentified'). xterm's `_inputEvent`
+    // accepts an insertText only when `!ev.composed || !_keyDownSeen`;
+    // on iOS the event is composed AND a keydown was seen, so these
+    // characters are silently dropped — the user has to switch to the
+    // English keyboard to type any punctuation. Upstream fix is still
+    // unmerged (xterm.js PR #5614, issues #3070 / #4486); until it
+    // ships, recover exactly the shape xterm drops and forward it
+    // through the public `term.input()` path (same onData → WS route as
+    // every other keystroke). Scoped to iOS because desktop IMEs deliver
+    // this same event shape AND get the character sent via
+    // CompositionHelper's textarea diff — forwarding there would double
+    // every character.
+    const ta = term.textarea
+    let imeDispose: (() => void) | undefined
+    if (IS_IOS && ta) {
+      let composing = false
+      // Mirrors CompositionHelper._isSendingComposition: compositionend
+      // fired but its setTimeout(0) hasn't sent the composed text yet.
+      let sendingComposition = false
+      // Mirrors CoreBrowserTerminal._keyDownSeen. xterm's own listeners
+      // were registered in term.open() above, so ours run after and both
+      // sides read the same event order.
+      let keyDownSeen = false
+      let compSendTimer = 0
+      const onImeKeyDown = () => {
+        keyDownSeen = true
+      }
+      const onImeKeyUp = () => {
+        keyDownSeen = false
+      }
+      const onCompositionStart = () => {
+        composing = true
+      }
+      // iOS ends any in-flight composition when the terminal loses focus
+      // but doesn't always deliver compositionend; reset so the shim
+      // isn't stuck disabled after a keyboard switch or tap-away.
+      const onImeBlur = () => {
+        composing = false
+      }
+      const onCompositionEnd = () => {
+        composing = false
+        // CompositionHelper sends the composed text from a setTimeout(0)
+        // queued by ITS compositionend listener (which ran before this
+        // one), so this timeout clears strictly after that send — a
+        // post-composition insertText (iOS emoji) is never sent twice.
+        sendingComposition = true
+        window.clearTimeout(compSendTimer)
+        compSendTimer = window.setTimeout(() => {
+          sendingComposition = false
+        }, 0)
+      }
+      const pendingSubs: { dispose: () => void }[] = []
+      const pendingTimers: number[] = []
+      const onImeInput = (e: Event) => {
+        const ev = e as InputEvent
+        if (ev.inputType !== 'insertText' || !ev.data) return
+        // During (or right after) a composition, CompositionHelper owns
+        // the input — forwarding here would duplicate it.
+        if (composing || sendingComposition) return
+        // Forward ONLY the shape xterm drops (composed event behind a
+        // seen keydown). Everything else xterm already forwarded, or the
+        // key event path consumed the key before any input event fired.
+        if (!ev.composed || !keyDownSeen) return
+        // xterm has a second send route this event may still take:
+        // CompositionHelper._handleAnyTextareaChanges (armed by a
+        // keyCode-229 keydown outside composition) diffs the textarea in
+        // a setTimeout(0) queued BEFORE this input event. Whether that
+        // diff actually fires for this shape varies by iOS version and
+        // keyboard, so don't guess: defer our send one macrotask — after
+        // the diff timer has run — and skip if xterm emitted the text in
+        // the meantime.
+        const text = ev.data
+        const sub = term.onData((d) => {
+          if (!d.includes(text)) return
+          sub.dispose()
+          const i = pendingSubs.indexOf(sub)
+          if (i >= 0) {
+            pendingSubs.splice(i, 1)
+            window.clearTimeout(pendingTimers.splice(i, 1)[0])
+          }
+        })
+        pendingSubs.push(sub)
+        pendingTimers.push(
+          window.setTimeout(() => {
+            sub.dispose()
+            const i = pendingSubs.indexOf(sub)
+            if (i >= 0) {
+              pendingSubs.splice(i, 1)
+              pendingTimers.splice(i, 1)
+            }
+            term.input(text, true)
+          }, 0),
+        )
+      }
+      ta.addEventListener('keydown', onImeKeyDown)
+      ta.addEventListener('keyup', onImeKeyUp)
+      ta.addEventListener('blur', onImeBlur)
+      ta.addEventListener('compositionstart', onCompositionStart)
+      ta.addEventListener('compositionend', onCompositionEnd)
+      ta.addEventListener('input', onImeInput)
+      imeDispose = () => {
+        window.clearTimeout(compSendTimer)
+        for (const id of pendingTimers) window.clearTimeout(id)
+        for (const s of pendingSubs) s.dispose()
+        pendingTimers.length = 0
+        pendingSubs.length = 0
+        ta.removeEventListener('keydown', onImeKeyDown)
+        ta.removeEventListener('keyup', onImeKeyUp)
+        ta.removeEventListener('blur', onImeBlur)
+        ta.removeEventListener('compositionstart', onCompositionStart)
+        ta.removeEventListener('compositionend', onCompositionEnd)
+        ta.removeEventListener('input', onImeInput)
+      }
+    }
+
     // Touch-scroll forwarding. A phone has no mouse wheel, and a
     // full-screen TUI that has grabbed the mouse (Claude Code / Codex /
     // Antigravity all enable mouse tracking, so modes.mouseTrackingMode is
@@ -465,6 +584,7 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
 
     return () => {
       alive = false
+      imeDispose?.()
       if (fitRaf) cancelAnimationFrame(fitRaf)
       for (const id of settleTimers) clearTimeout(id)
       touchHost?.removeEventListener('touchstart', onTouchStart)

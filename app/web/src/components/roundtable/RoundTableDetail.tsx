@@ -41,6 +41,7 @@ const SEAT_BUBBLE: Record<string, string> = {
   antigravity: 'border-sky-500/30 bg-sky-500/10',
   grok: 'border-violet-500/30 bg-violet-500/10',
   opencode: 'border-amber-500/30 bg-amber-500/10',
+  muse: 'border-blue-500/30 bg-blue-500/10',
 }
 
 export function RoundTableDetail({

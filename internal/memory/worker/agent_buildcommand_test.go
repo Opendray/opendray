@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 )
@@ -180,5 +181,67 @@ func TestBuildCommand_GrokUsesSinglePrompt(t *testing.T) {
 	}
 	if !argsContain(args, "-m") || !argsContain(args, "grok-build") {
 		t.Errorf("grok must pass the pinned -m model; got %v", args)
+	}
+}
+
+func TestBuildCommand_MuseUsesReadOnlyExec(t *testing.T) {
+	w := &AgentWorker{cfg: Config{ProviderID: "muse", Model: "muse-spark-1.2"}}
+	scratch := t.TempDir()
+	args, env, err := w.buildCommand(Request{
+		SystemPrompt:             "you are a judge",
+		UserInput:                "rate this",
+		ResponseFormatJSONSchema: `{"type":"object"}`,
+	}, "sid", scratch)
+	if err != nil {
+		t.Fatalf("buildCommand: %v", err)
+	}
+	if len(args) == 0 || args[0] != "exec" {
+		t.Fatalf("muse must use the `exec` subcommand first; got %v", args)
+	}
+	// A worker reply must never write, run commands or reach the network.
+	for _, want := range []string{"--disable-shell", "--disable-write", "--disable-web-tools",
+		"--disable-reminders", "--no-foreign-personal-context", "--no-session-log", "--trust-workspace"} {
+		if !argsContain(args, want) {
+			t.Errorf("muse worker must pass %s; got %v", want, args)
+		}
+	}
+	if argsContain(args, "--yolo") || argsContain(args, "--disable-sandbox") {
+		t.Errorf("muse worker must not drop guardrails; got %v", args)
+	}
+	if !argsContain(args, "--model") || !argsContain(args, "muse-spark-1.2") {
+		t.Errorf("muse must pass the pinned --model; got %v", args)
+	}
+	var promptFile string
+	for i, a := range args {
+		if a == "--prompt-file" && i+1 < len(args) {
+			promptFile = args[i+1]
+		}
+	}
+	if promptFile == "" || !strings.HasPrefix(promptFile, scratch) {
+		t.Fatalf("muse must read the prompt from a file in the scratch dir; got %v", args)
+	}
+	data, err := os.ReadFile(promptFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"you are a judge", "rate this", "JSON object"} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("muse prompt must fold %q; got %q", want, data)
+		}
+	}
+	for _, a := range args {
+		if strings.Contains(a, "rate this") {
+			t.Errorf("the prompt must not travel in argv: %q", a)
+		}
+	}
+	if len(env) != 0 {
+		t.Errorf("muse worker needs no extra env; got %v", env)
+	}
+}
+
+func TestConfigValidate_MuseAgentAllowed(t *testing.T) {
+	c := Config{Task: TaskGatekeeper, Kind: WorkerAgent, ProviderID: "muse"}
+	if err := c.Valid(); err != nil {
+		t.Errorf("muse agent worker must validate: %v", err)
 	}
 }

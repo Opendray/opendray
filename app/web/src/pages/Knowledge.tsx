@@ -1020,7 +1020,7 @@ function LaunchLibrarianDialog({ onClose }: { onClose: () => void }) {
   })
 
   // Every worker-backed CLI (matches the backend session providers + the
-  // memory MCP's KB tools attach to any of them). grok/opencode use a single
+  // memory MCP's KB tools attach to any of them). grok/opencode/muse use a single
   // host login, so no per-agent account picker — only claude is multi-account.
   const LIB_PROVIDERS: { id: string; label: string }[] = [
     { id: 'claude', label: 'Claude' },
@@ -1028,6 +1028,7 @@ function LaunchLibrarianDialog({ onClose }: { onClose: () => void }) {
     { id: 'antigravity', label: 'Antigravity' },
     { id: 'grok', label: 'Grok' },
     { id: 'opencode', label: 'OpenCode' },
+    { id: 'muse', label: 'Muse Code' },
   ]
   const MODEL_DEFAULT = '__default__'
   const ACCOUNT_DEFAULT = '__default__'

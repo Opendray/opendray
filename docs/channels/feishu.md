@@ -70,6 +70,13 @@ Channels → New channel → kind `Feishu`.
 
 - **App ID** + **App Secret** from step 1.
 - **Verification token** (optional, recommended) from step 4.
+- **Encrypt key** (optional) from Event Subscriptions → Encryption
+  Strategy; when set, opendray decrypts the AES-256-CBC event payloads.
+- **API base** (optional): set to `https://open.larksuite.com` for Lark
+  International, or leave blank for Feishu China
+  (`https://open.feishu.cn`). Only those two exact origins are accepted
+  in channel config. The `OPENDRAY_FEISHU_API_BASE` environment variable
+  can override the origin for proxies or local development.
 - **Default chat ID** (optional) from step 5.
 
 Save with **Enabled = on**. After save, **open the channel card and
@@ -91,8 +98,12 @@ Feishu chat → ⋯ → **Settings** → **Bots** → **Add bot** → pick yours
 
 - Card schema: opendray emits Card v2 (`schema: "2.0"`). Feishu's old
   card v1 is not used.
-- AES encryption of event payloads is **not** supported in v1. Leave
-  the Lark *Encrypt Key* setting blank, or expect inbound to fail.
-  Verification token alone is sufficient for most setups.
+- AES-encrypted event payloads are supported: paste the Lark *Encrypt
+  Key* into the channel's **Encrypt key** field. The key is derived as
+  `SHA-256(encrypt_key)` and decrypted with AES-256-CBC using the first
+  16 bytes of the decoded payload as IV.
+- Lark International apps use `https://open.larksuite.com`; set the
+  channel's **API base** field accordingly. Feishu China uses the
+  default `https://open.feishu.cn`.
 - The webhook URL must be HTTPS in production. For local dev behind
   Cloudflare Tunnel, the tunnel's https URL works.

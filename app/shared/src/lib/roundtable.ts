@@ -1,5 +1,5 @@
 // Round Table API client (experimental) — a cross-vendor AI GROUP CHAT.
-// Members are the seated providers (claude/codex/antigravity/grok/opencode)
+// Members are the seated providers (claude/codex/antigravity/grok/opencode/muse)
 // plus the operator. The operator @mentions the members who should reply; each
 // mentioned member reads the whole thread and answers in character.
 // Wraps the /api/v1/round-tables/* endpoints via api<T>().
@@ -14,6 +14,7 @@ export type SeatProvider =
   | 'antigravity'
   | 'grok'
   | 'opencode'
+  | 'muse'
 
 export const SEAT_PROVIDERS: readonly SeatProvider[] = [
   'claude',
@@ -21,6 +22,7 @@ export const SEAT_PROVIDERS: readonly SeatProvider[] = [
   'antigravity',
   'grok',
   'opencode',
+  'muse',
 ]
 
 // Vendor family behind each seat — the diversity is the whole point.
@@ -31,6 +33,7 @@ export const SEAT_VENDOR: Record<SeatProvider, string> = {
   antigravity: 'Google Gemini',
   grok: 'xAI Grok',
   opencode: 'OpenCode',
+  muse: 'Meta Muse',
 }
 
 // Per-seat model hint. Blank = the CLI's own default. codex on a plain
@@ -43,6 +46,7 @@ export const SEAT_MODEL_PLACEHOLDER: Record<SeatProvider, string> = {
   antigravity: 'default (blank = CLI default)',
   grok: 'default (blank = CLI default)',
   opencode: 'e.g. anthropic/claude-sonnet-4-6',
+  muse: 'default (blank = CLI default)',
 }
 
 // Sensible default model per seat, pre-filled (editable) so the operator
@@ -56,7 +60,7 @@ export const SEAT_MODEL_DEFAULT: Partial<Record<SeatProvider, string>> = {
 
 // Seat providers that support opendray multi-account selection (a per-seat
 // account pin honoured by the backend worker). claude binds via config dir +
-// OAuth token; antigravity via a dedicated HOME. codex / grok / opencode use a
+// OAuth token; antigravity via a dedicated HOME. codex / grok / opencode / muse use a
 // single host login, so no per-seat account choice. Mirrors the backend's
 // roundtable.providerHasAccounts.
 export const SEAT_SUPPORTS_ACCOUNT: ReadonlySet<SeatProvider> = new Set<SeatProvider>(

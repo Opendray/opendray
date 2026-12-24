@@ -12,6 +12,7 @@ import (
 	"context"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -61,6 +62,7 @@ func AgentModelOptions(ctx context.Context) map[string][]ModelOption {
 			{Value: "grok-composer-2.5-fast", Label: "grok-composer-2.5-fast"},
 		},
 		"opencode": CLIModels(ctx, "opencode", "models"),
+		"muse":     museModels(ctx),
 	}
 }
 
@@ -94,3 +96,48 @@ func CLIModels(ctx context.Context, bin string, args ...string) []ModelOption {
 	}
 	return opts
 }
+
+// museModels lists Muse Code models from `muse exec --list-models` (one id
+// per line, verified with muse 1.5.1). Unlike `agy models` the listing is a
+// network call, and AgentModelOptions builds every provider's list on each
+// request, so a successful listing is cached for museModelsTTL. Without a
+// credential (or offline) the listing yields nothing beyond Default; the
+// curated default model is offered then and nothing is cached.
+func museModels(ctx context.Context) []ModelOption {
+	museModelsMu.Lock()
+	defer museModelsMu.Unlock()
+	if museModelsCache != nil && time.Since(museModelsAt) < museModelsTTL {
+		return append([]ModelOption(nil), museModelsCache...)
+	}
+	if museModelsFailed != nil && time.Since(museModelsFailedAt) < museModelsRetry {
+		return append([]ModelOption(nil), museModelsFailed...)
+	}
+	opts := museModelLister(ctx)
+	if len(opts) > 1 {
+		museModelsCache, museModelsAt = opts, time.Now()
+		museModelsFailed = nil
+		return append([]ModelOption(nil), opts...)
+	}
+	opts = append(opts, ModelOption{Value: "muse-spark-1.2", Label: "muse-spark-1.2"})
+	museModelsFailed, museModelsFailedAt = opts, time.Now()
+	return append([]ModelOption(nil), opts...)
+}
+
+const (
+	museModelsTTL = 10 * time.Minute
+	// museModelsRetry bounds how often a failed listing (offline, not
+	// signed in) is retried, so model-option requests don't each shell out.
+	museModelsRetry = time.Minute
+)
+
+var (
+	museModelsMu       sync.Mutex
+	museModelsCache    []ModelOption
+	museModelsAt       time.Time
+	museModelsFailed   []ModelOption
+	museModelsFailedAt time.Time
+	// museModelLister is swappable for tests.
+	museModelLister = func(ctx context.Context) []ModelOption {
+		return CLIModels(ctx, "muse", "exec", "--list-models")
+	}
+)
