@@ -5033,6 +5033,11 @@
         "appSecretPlaceholder": "应用凭据 secret",
         "verificationTokenLabel": "Verification token",
         "verificationTokenHint": "来自 事件订阅 → Verification Token。设置后，opendray 拒绝 token 不匹配的 webhook。",
+        "encryptKeyLabel": "Encrypt key",
+        "encryptKeyHint": "当 事件与回调 → 加密策略 配置了 Encrypt Key 时必填。opendray 用它解密 AES-256-CBC 事件。",
+        "apiBaseLabel": "API base",
+        "apiBasePlaceholder": "https://open.larksuite.com",
+        "apiBaseHint": "Lark 国际版填 https://open.larksuite.com；飞书中国版留空（默认 https://open.feishu.cn）。",
         "chatIdLabel": "默认 chat ID（oc_…）",
         "chatIdPlaceholder": "oc_xxxxxxxxxx（可选）"
       },

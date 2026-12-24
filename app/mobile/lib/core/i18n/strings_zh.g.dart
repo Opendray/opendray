@@ -429,6 +429,7 @@ class _TranslationsMemoryWorkersZh extends TranslationsMemoryWorkersEn {
 	@override String get cliCodex => 'Codex（codex exec）';
 	@override String get cliAntigravity => 'Antigravity（agy --print）';
 	@override String get cliGrok => 'Grok (grok)';
+	@override String get cliMuse => 'Muse Code (muse)';
 	@override String get cliOpencode => 'OpenCode (opencode run)';
 	@override String get modelLabel => '模型';
 	@override String get modelCliDefault => 'CLI 默认(最新)';
@@ -1378,6 +1379,7 @@ class _TranslationsWebMemoryWorkersZh extends TranslationsWebMemoryWorkersEn {
 	@override String get cliCodex => 'Codex（codex exec）';
 	@override String get cliAntigravity => 'Antigravity（agy --print）';
 	@override String get cliGrok => 'Grok (grok)';
+	@override String get cliMuse => 'Muse Code (muse)';
 	@override String get cliOpencode => 'OpenCode (opencode run)';
 	@override String infraGateOff({required Object label}) => '${label} 的路由已保存，但它的功能总开关在 Server Settings 中处于关闭状态——开启之前不会执行任何调用。';
 	@override String get infraGateOpen => '去开启';
@@ -3589,6 +3591,7 @@ class _TranslationsWebSessionsSpawnZh extends TranslationsWebSessionsSpawnEn {
 	@override String get bypassAntigravity => '跳过权限 / YOLO (--dangerously-skip-permissions)';
 	@override String get bypassOpencode => '跳过权限检查 (--dangerously-skip-permissions)';
 	@override String get bypassGrok => '跳过权限 / YOLO（--always-approve）';
+	@override String get bypassMuse => '跳过权限 / YOLO（--yolo）';
 	@override String get bypassOnHint => '本次会话将以更高的自主权运行。';
 	@override String get bypassOffHint => '关闭 — 确认与提示按正常流程处理。';
 	@override String get errorPickProvider => '请选择一个 Provider。';
@@ -7637,6 +7640,11 @@ class _TranslationsChannelsKindsFeishuZh extends TranslationsChannelsKindsFeishu
 	@override String get appSecretPlaceholder => '应用凭据 secret';
 	@override String get verificationTokenLabel => 'Verification token';
 	@override String get verificationTokenHint => '来自 事件订阅 → Verification Token。设置后，opendray 拒绝 token 不匹配的 webhook。';
+	@override String get encryptKeyLabel => 'Encrypt key';
+	@override String get encryptKeyHint => '当 事件与回调 → 加密策略 配置了 Encrypt Key 时必填。opendray 用它解密 AES-256-CBC 事件。';
+	@override String get apiBaseLabel => 'API base';
+	@override String get apiBasePlaceholder => 'https://open.larksuite.com';
+	@override String get apiBaseHint => 'Lark 国际版填 https://open.larksuite.com；飞书中国版留空（默认 https://open.feishu.cn）。';
 	@override String get chatIdLabel => '默认 chat ID（oc_…）';
 	@override String get chatIdPlaceholder => 'oc_xxxxxxxxxx（可选）';
 }
@@ -10521,6 +10529,7 @@ extension on TranslationsZh {
 			'web.sessions.spawn.bypassAntigravity' => '跳过权限 / YOLO (--dangerously-skip-permissions)',
 			'web.sessions.spawn.bypassOpencode' => '跳过权限检查 (--dangerously-skip-permissions)',
 			'web.sessions.spawn.bypassGrok' => '跳过权限 / YOLO（--always-approve）',
+			'web.sessions.spawn.bypassMuse' => '跳过权限 / YOLO（--yolo）',
 			'web.sessions.spawn.bypassOnHint' => '本次会话将以更高的自主权运行。',
 			'web.sessions.spawn.bypassOffHint' => '关闭 — 确认与提示按正常流程处理。',
 			'web.sessions.spawn.errorPickProvider' => '请选择一个 Provider。',
@@ -10858,9 +10867,9 @@ extension on TranslationsZh {
 			'web.memoryWorkers.testOkToast' => ({required Object label, required Object ms}) => '${label} OK — ${ms}ms',
 			'web.memoryWorkers.testFailedToast' => ({required Object label}) => '${label} 失败',
 			'web.memoryWorkers.testCallFailedToast' => '测试调用失败',
-			'web.memoryWorkers.unknownError' => '未知错误',
 			_ => null,
 		} ?? switch (path) {
+			'web.memoryWorkers.unknownError' => '未知错误',
 			'web.memoryWorkers.tasks.gatekeeper.label' => 'Gatekeeper',
 			'web.memoryWorkers.tasks.gatekeeper.description' => '每次 memory_store 前的预写过滤器。高频（目标 <500ms） — 仅 summarizer。',
 			'web.memoryWorkers.tasks.gatekeeper.modelAdvice' => '高频的是/否判断——轻量模型（haiku / flash-lite / codex-mini / 本地）完全够用。',
@@ -10897,6 +10906,7 @@ extension on TranslationsZh {
 			'web.memoryWorkers.cliCodex' => 'Codex（codex exec）',
 			'web.memoryWorkers.cliAntigravity' => 'Antigravity（agy --print）',
 			'web.memoryWorkers.cliGrok' => 'Grok (grok)',
+			'web.memoryWorkers.cliMuse' => 'Muse Code (muse)',
 			'web.memoryWorkers.cliOpencode' => 'OpenCode (opencode run)',
 			'web.memoryWorkers.infraGateOff' => ({required Object label}) => '${label} 的路由已保存，但它的功能总开关在 Server Settings 中处于关闭状态——开启之前不会执行任何调用。',
 			'web.memoryWorkers.infraGateOpen' => '去开启',
@@ -11371,10 +11381,10 @@ extension on TranslationsZh {
 			'web.notes.doc.renameFailed' => '重命名失败',
 			'web.notes.doc.delete' => '删除',
 			'web.notes.doc.deleteConfirm' => ({required Object path}) => '删除 ${path}？此处无法撤销。',
-			'web.notes.doc.deleted' => '文档已删除',
-			'web.notes.doc.deleteFailed' => '删除失败',
 			_ => null,
 		} ?? switch (path) {
+			'web.notes.doc.deleted' => '文档已删除',
+			'web.notes.doc.deleteFailed' => '删除失败',
 			'web.activity.title' => '活动',
 			'web.activity.subtitle' => '按调用维度审计每个由注册集成发起的 API 请求。包括入站调用（第三方应用以集成 API key 调用 opendray）和出站代理调用（admin → opendray 代理 → 集成）。本管理端 UI 直接发起的调用不会被记录。',
 			'web.activity.refresh' => '刷新',
@@ -11885,10 +11895,10 @@ extension on TranslationsZh {
 			'web.plugins.skills.editor.customizeDescription' => '你正在查看一个嵌入到 opendray 的内置 skill。保存会在相同 id 上创建一个 vault 覆盖 — 你的修改保存在 ~/.opendray/vault/skills/<id>/SKILL.md 中并遮盖内置版本，直到你点击重置。',
 			'web.plugins.skills.editor.editDescription' => 'SKILL.md 格式 — frontmatter（name + description），然后是 markdown 指令。description 会出现在 agent 的 Tier 1 索引中。',
 			'web.plugins.skills.editor.idLabel' => 'ID',
-			'web.plugins.skills.editor.idPlaceholder' => 'my-helper',
-			'web.plugins.skills.editor.idHint' => '小写字母 / 数字 / 短横 / 下划线。作为 <1>~/.opendray/vault/skills/&lt;id&gt;/</1> 下的目录名。',
 			_ => null,
 		} ?? switch (path) {
+			'web.plugins.skills.editor.idPlaceholder' => 'my-helper',
+			'web.plugins.skills.editor.idHint' => '小写字母 / 数字 / 短横 / 下划线。作为 <1>~/.opendray/vault/skills/&lt;id&gt;/</1> 下的目录名。',
 			'web.plugins.skills.editor.bodyLabel' => 'SKILL.md',
 			'web.plugins.skills.editor.createdToast' => 'Skill 已创建',
 			'web.plugins.skills.editor.savedToast' => 'Skill 已保存',
@@ -12399,10 +12409,10 @@ extension on TranslationsZh {
 			'web.serverSettings.localOnnxBanner' => '需要使用 <1>-tags local_onnx</1> 编译二进制。标准构建在选择此后端时会返回明确的 stub 错误。设置步骤参见 <3>记忆 → 本地 ONNX</3> 教程。',
 			'web.serverSettings.stringList.noneDefault' => '（无 — 使用内置默认值）',
 			'web.serverSettings.stringList.addPath' => '添加路径',
-			'web.serverSettings.stringList.removeTitle' => '移除',
-			'web.serverSettings.httpHelpers.autoDetected' => '启动时自动检测到',
 			_ => null,
 		} ?? switch (path) {
+			'web.serverSettings.stringList.removeTitle' => '移除',
+			'web.serverSettings.httpHelpers.autoDetected' => '启动时自动检测到',
 			'web.serverSettings.httpHelpers.modelCount' => ({required Object count}) => '${count} 个模型 — 点击使用',
 			'web.serverSettings.httpHelpers.presets' => '预设：',
 			'web.serverSettings.httpHelpers.testConnection' => '测试连接',
@@ -12913,10 +12923,10 @@ extension on TranslationsZh {
 			'web.knowledge.distill.notInVault' => '已停用——SKILL.md 已从 vault 移除',
 			'web.knowledge.distill.compiledBadge' => '已编译',
 			'web.knowledge.distill.compiledHint' => '附带可执行的 run.sh（含验证步骤）；提升时还会注册为自定义任务',
-			'web.knowledge.distill.recurrence' => ({required Object count}) => '成功 ×${count}',
-			'web.knowledge.distill.timeCost' => ({required Object minutes}) => '手动约 ${minutes} 分钟',
 			_ => null,
 		} ?? switch (path) {
+			'web.knowledge.distill.recurrence' => ({required Object count}) => '成功 ×${count}',
+			'web.knowledge.distill.timeCost' => ({required Object minutes}) => '手动约 ${minutes} 分钟',
 			'web.knowledge.distill.projectSpan' => ({required Object count}) => '${count} 个项目',
 			'web.knowledge.distill.scoreHint' => '按「复现次数 × 手动耗时」排序——最省操作员时间的优先蒸馏',
 			'web.knowledge.distill.outcomes' => ({required Object ok, required Object failed}) => '加载后 ${ok} 次成功 / ${failed} 次失败',
@@ -13427,10 +13437,10 @@ extension on TranslationsZh {
 			'sessions.inspector.shared.refresh' => '刷新',
 			'sessions.inspector.shared.inserted' => ({required Object text}) => '已插入：${text}',
 			'sessions.inspector.shared.insertFailedApi' => ({required Object status, required Object message}) => '插入失败（${status}）：${message}',
-			'sessions.inspector.shared.insertFailedGeneric' => ({required Object error}) => '插入失败：${error}',
-			'sessions.inspector.shared.insertFailedShort' => ({required Object error}) => '插入失败：${error}',
 			_ => null,
 		} ?? switch (path) {
+			'sessions.inspector.shared.insertFailedGeneric' => ({required Object error}) => '插入失败：${error}',
+			'sessions.inspector.shared.insertFailedShort' => ({required Object error}) => '插入失败：${error}',
 			'sessions.inspector.history.insertIntoTerminal' => '插入到终端',
 			'sessions.inspector.history.searchHint' => '搜索提示…',
 			'sessions.inspector.files.insertAtRef' => '作为 @引用 插入',
@@ -13860,6 +13870,7 @@ extension on TranslationsZh {
 			'memoryWorkers.cliCodex' => 'Codex（codex exec）',
 			'memoryWorkers.cliAntigravity' => 'Antigravity（agy --print）',
 			'memoryWorkers.cliGrok' => 'Grok (grok)',
+			'memoryWorkers.cliMuse' => 'Muse Code (muse)',
 			'memoryWorkers.cliOpencode' => 'OpenCode (opencode run)',
 			'memoryWorkers.modelLabel' => '模型',
 			'memoryWorkers.modelCliDefault' => 'CLI 默认(最新)',
@@ -13940,11 +13951,11 @@ extension on TranslationsZh {
 			'project.conflicts.detectNow' => '立即检测',
 			'project.conflicts.detected' => ({required Object count}) => '新发现 ${count} 条冲突',
 			'project.conflicts.accept' => '采纳',
+			_ => null,
+		} ?? switch (path) {
 			'project.conflicts.dismiss' => '驳回',
 			'project.conflicts.deleteFact' => '归档事实',
 			'project.conflicts.deleteConfirmTitle' => ({required Object side}) => '归档事实 ${side}？',
-			_ => null,
-		} ?? switch (path) {
 			'project.conflicts.deleteConfirmBody' => '该事实将被归档（可恢复）并记录取代原因，同时接受此冲突。另一侧作为存留结论保留。',
 			'project.conflicts.deleteWillDelete' => ({required Object side}) => '将归档（${side} 侧）：',
 			'project.conflicts.deleteWillKeep' => ({required Object side}) => '将保留（${side} 侧）：',
@@ -14387,6 +14398,11 @@ extension on TranslationsZh {
 			'channels.kinds.feishu.appSecretPlaceholder' => '应用凭据 secret',
 			'channels.kinds.feishu.verificationTokenLabel' => 'Verification token',
 			'channels.kinds.feishu.verificationTokenHint' => '来自 事件订阅 → Verification Token。设置后，opendray 拒绝 token 不匹配的 webhook。',
+			'channels.kinds.feishu.encryptKeyLabel' => 'Encrypt key',
+			'channels.kinds.feishu.encryptKeyHint' => '当 事件与回调 → 加密策略 配置了 Encrypt Key 时必填。opendray 用它解密 AES-256-CBC 事件。',
+			'channels.kinds.feishu.apiBaseLabel' => 'API base',
+			'channels.kinds.feishu.apiBasePlaceholder' => 'https://open.larksuite.com',
+			'channels.kinds.feishu.apiBaseHint' => 'Lark 国际版填 https://open.larksuite.com；飞书中国版留空（默认 https://open.feishu.cn）。',
 			'channels.kinds.feishu.chatIdLabel' => '默认 chat ID（oc_…）',
 			'channels.kinds.feishu.chatIdPlaceholder' => 'oc_xxxxxxxxxx（可选）',
 			'channels.kinds.dingtalk.description' => '自定义群机器人。仅外发。群聊 → 机器人 → 添加 → 加签模式 → 复制 webhook + secret。',
@@ -14449,6 +14465,8 @@ extension on TranslationsZh {
 			'customTasks.popupDelete' => '删除',
 			'customTasks.nameHint' => '例如：backend-tests',
 			'customTasks.commandHint' => '/run pnpm test --filter backend',
+			_ => null,
+		} ?? switch (path) {
 			'customTasks.descriptionHint' => '在任务名下方显示的一行说明。',
 			'customTasks.scopeGlobal' => '全局',
 			'customTasks.scopeProject' => '项目',
@@ -14457,8 +14475,6 @@ extension on TranslationsZh {
 			'customTasks.snackUpdated' => '任务已更新。',
 			'customTasks.deleteBody' => '从目录中移除任务。已插入到会话中的实例不受影响。',
 			'customTasks.introBanner' => '定义自己的斜杠命令。它们会与内置任务一起出现在会话任务选择器中。',
-			_ => null,
-		} ?? switch (path) {
 			'customTasks.validateNameRequired' => '必须填写名称',
 			'customTasks.validateCommandRequired' => '必须填写命令',
 			'customTasks.validateProjectCwd' => '项目范围任务需要绝对 cwd 路径',
@@ -14963,6 +14979,8 @@ extension on TranslationsZh {
 			'cortexHub.disabled' => '已禁用',
 			'cortexHub.inboxTitle' => ({required Object count}) => '待审提案（${count}）',
 			'cortexHub.inboxHint' => 'AI 对项目简报与知识库页面提出的更新。批准即发布，拒绝即丢弃。',
+			_ => null,
+		} ?? switch (path) {
 			'cortexHub.kbLabel' => '知识库',
 			'cortexHub.preview' => '预览',
 			'cortexHub.hide' => '收起',
@@ -14971,8 +14989,6 @@ extension on TranslationsZh {
 			'cortexHub.approvedToast' => '提案已批准',
 			'cortexHub.rejectedToast' => '提案已拒绝',
 			'cortexHub.actionFailed' => ({required Object error}) => '操作失败：${error}',
-			_ => null,
-		} ?? switch (path) {
 			'cortexHub.loadFailed' => ({required Object error}) => '加载失败：${error}',
 			'cortexSettings.title' => 'Cortex 设置',
 			'cortexSettings.tabWorkers' => '工作器',
