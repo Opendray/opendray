@@ -273,6 +273,7 @@ class _TranslationsSessionsEs extends TranslationsSessionsEn {
 	@override late final _TranslationsSessionsDetailEs detail = _TranslationsSessionsDetailEs._(_root);
 	@override late final _TranslationsSessionsTerminalEs terminal = _TranslationsSessionsTerminalEs._(_root);
 	@override late final _TranslationsSessionsActionEs action = _TranslationsSessionsActionEs._(_root);
+	@override late final _TranslationsSessionsMultiSelectEs multiSelect = _TranslationsSessionsMultiSelectEs._(_root);
 	@override late final _TranslationsSessionsDirPickerEs dirPicker = _TranslationsSessionsDirPickerEs._(_root);
 	@override late final _TranslationsSessionsInspectorEs inspector = _TranslationsSessionsInspectorEs._(_root);
 	@override late final _TranslationsSessionsSpawnSheetEs spawnSheet = _TranslationsSessionsSpawnSheetEs._(_root);
@@ -2087,6 +2088,28 @@ class _TranslationsSessionsActionEs extends TranslationsSessionsActionEn {
 	@override late final _TranslationsSessionsActionErrorsEs errors = _TranslationsSessionsActionErrorsEs._(_root);
 }
 
+// Path: sessions.multiSelect
+class _TranslationsSessionsMultiSelectEs extends TranslationsSessionsMultiSelectEn {
+	_TranslationsSessionsMultiSelectEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get enter => 'Seleccionar sesiones';
+	@override String title({required Object n}) => '${n} seleccionadas';
+	@override String get selectAll => 'Seleccionar todo';
+	@override String get stop => 'Detener';
+	@override String get delete => 'Eliminar';
+	@override String get confirmStopTitle => 'Detener sesiones';
+	@override String confirmStop({required Object n}) => '¿Detener ${n} sesiones activas?';
+	@override String get confirmDeleteTitle => 'Eliminar sesiones';
+	@override String confirmDelete({required Object n}) => '¿Eliminar permanentemente las ${n} sesiones seleccionadas? Su historial se perderá.';
+	@override String confirmDeleteLiveNote({required Object n}) => ' ${n} de ellas siguen activas y se terminarán.';
+	@override String doneStopped({required Object n}) => '${n} sesiones detenidas';
+	@override String doneDeleted({required Object n}) => '${n} sesiones eliminadas';
+	@override String partialFailed({required Object n}) => '${n} operaciones fallaron';
+}
+
 // Path: sessions.dirPicker
 class _TranslationsSessionsDirPickerEs extends TranslationsSessionsDirPickerEn {
 	_TranslationsSessionsDirPickerEs._(TranslationsEs root) : this._root = root, super.internal(root);
@@ -3457,6 +3480,18 @@ class _TranslationsWebSessionsListEs extends TranslationsWebSessionsListEn {
 	@override String footer({required Object live, required Object ended}) => '${live} activas · ${ended} finalizadas';
 	@override late final _TranslationsWebSessionsListRowEs row = _TranslationsWebSessionsListRowEs._(_root);
 	@override String get deleteFailedToast => 'Error al eliminar';
+	@override String get selectAria => 'Alternar selección múltiple';
+	@override String get selectTooltip => 'Seleccionar sesiones';
+	@override String get selectAllLabel => 'Seleccionar todo';
+	@override String selectionCount({required Object count}) => '${count} seleccionadas';
+	@override String bulkStop({required Object count}) => 'Detener (${count})';
+	@override String bulkDelete({required Object count}) => 'Eliminar (${count})';
+	@override String confirmBulkStop({required Object count}) => '¿Detener ${count} sesiones activas?';
+	@override String confirmBulkDelete({required Object count}) => '¿Eliminar las ${count} sesiones seleccionadas?';
+	@override String confirmBulkDeleteLiveNote({required Object count}) => ' ${count} de ellas siguen activas y se terminarán.';
+	@override String bulkStoppedToast({required Object count}) => '${count} sesiones detenidas';
+	@override String bulkDeletedToast({required Object count}) => '${count} sesiones eliminadas';
+	@override String bulkFailedToast({required Object count}) => '${count} operaciones fallaron';
 }
 
 // Path: web.sessions.tabs
@@ -10452,6 +10487,18 @@ extension on TranslationsEs {
 			'web.sessions.list.row.claudeAccountTitle' => ({required Object label}) => 'Cuenta de Claude: ${label}',
 			'web.sessions.list.row.worktreeTitle' => ({required Object branch}) => 'Sesión en worktree aislado en la rama ${branch}',
 			'web.sessions.list.deleteFailedToast' => 'Error al eliminar',
+			'web.sessions.list.selectAria' => 'Alternar selección múltiple',
+			'web.sessions.list.selectTooltip' => 'Seleccionar sesiones',
+			'web.sessions.list.selectAllLabel' => 'Seleccionar todo',
+			'web.sessions.list.selectionCount' => ({required Object count}) => '${count} seleccionadas',
+			'web.sessions.list.bulkStop' => ({required Object count}) => 'Detener (${count})',
+			'web.sessions.list.bulkDelete' => ({required Object count}) => 'Eliminar (${count})',
+			'web.sessions.list.confirmBulkStop' => ({required Object count}) => '¿Detener ${count} sesiones activas?',
+			'web.sessions.list.confirmBulkDelete' => ({required Object count}) => '¿Eliminar las ${count} sesiones seleccionadas?',
+			'web.sessions.list.confirmBulkDeleteLiveNote' => ({required Object count}) => ' ${count} de ellas siguen activas y se terminarán.',
+			'web.sessions.list.bulkStoppedToast' => ({required Object count}) => '${count} sesiones detenidas',
+			'web.sessions.list.bulkDeletedToast' => ({required Object count}) => '${count} sesiones eliminadas',
+			'web.sessions.list.bulkFailedToast' => ({required Object count}) => '${count} operaciones fallaron',
 			'web.sessions.tabs.closeAria' => 'Cerrar pestaña y eliminar session',
 			'web.sessions.tabs.closeTitle' => 'Cerrar pestaña y eliminar session',
 			'web.sessions.page.removedToast' => 'Session eliminada',
@@ -10858,6 +10905,8 @@ extension on TranslationsEs {
 			'web.memoryWorkers.claudeAccountDefault' => 'Predeterminada',
 			'web.memoryWorkers.agentWarning' => 'El modo agente lanza un CLI sin interfaz por cada llamada. La latencia sube de <1>~1s</1> (summarizer) a <3>~5-15s</3>; el coste pasa de la CPU a tu quota de Claude/Antigravity.',
 			'web.memoryWorkers.enabledCheckbox' => 'Habilitado',
+			_ => null,
+		} ?? switch (path) {
 			'web.memoryWorkers.testButton' => 'Probar',
 			'web.memoryWorkers.saveButton' => 'Guardar',
 			'web.memoryWorkers.recentCalls' => ({required Object count}) => 'Llamadas recientes (${count})',
@@ -10870,8 +10919,6 @@ extension on TranslationsEs {
 			'web.memoryWorkers.testOkToast' => ({required Object label, required Object ms}) => '${label} OK. ${ms}ms',
 			'web.memoryWorkers.testFailedToast' => ({required Object label}) => '${label} falló',
 			'web.memoryWorkers.testCallFailedToast' => 'La llamada de prueba falló',
-			_ => null,
-		} ?? switch (path) {
 			'web.memoryWorkers.unknownError' => 'error desconocido',
 			'web.memoryWorkers.tasks.gatekeeper.label' => 'Gatekeeper',
 			'web.memoryWorkers.tasks.gatekeeper.description' => 'Filtro previo a la escritura en cada memory_store. Alta frecuencia (objetivo <500ms), solo-summarizer.',
@@ -11372,6 +11419,8 @@ extension on TranslationsEs {
 			'web.notes.syncBadge.branchPlaceholder' => '—',
 			'web.notes.flatten.notice' => 'Cada proyecto de esta bóveda está dentro de una carpeta llamada projects/. Pueden archivarse con su propio nombre.',
 			'web.notes.flatten.preview' => 'Vista previa',
+			_ => null,
+		} ?? switch (path) {
 			'web.notes.flatten.dismiss' => 'Ahora no',
 			'web.notes.flatten.title' => 'Archivar los proyectos con su propio nombre',
 			'web.notes.flatten.description' => 'Cada documento se renombra de uno en uno para que los [[enlaces wiki]] que apuntan a él también se actualicen. Nada se sobrescribe: si el destino ya existe, se omite y se deja intacto.',
@@ -11384,8 +11433,6 @@ extension on TranslationsEs {
 			'web.notes.doc.renamePrompt' => 'Nueva ruta para este documento (las carpetas se crean solas):',
 			'web.notes.doc.renamed' => ({required Object count}) => 'Renombrado. ${count} enlace(s) actualizados.',
 			'web.notes.doc.renamedWithWarning' => 'Renombrado, pero no se actualizaron todos los enlaces',
-			_ => null,
-		} ?? switch (path) {
 			'web.notes.doc.renameFailed' => 'No se pudo renombrar',
 			'web.notes.doc.delete' => 'Eliminar',
 			'web.notes.doc.deleteConfirm' => ({required Object path}) => '¿Eliminar ${path}? Esto no se puede deshacer desde aquí.',
@@ -11886,6 +11933,8 @@ extension on TranslationsEs {
 			'web.plugins.skills.vaultBadge' => 'vault',
 			'web.plugins.skills.overridesBuiltin' => 'anula la integrada',
 			'web.plugins.skills.overridesBuiltinTooltip' => 'Esta habilidad del vault anula la versión integrada del mismo id',
+			_ => null,
+		} ?? switch (path) {
 			'web.plugins.skills.customize' => 'Personalizar',
 			'web.plugins.skills.customizeTooltip' => 'Abre el SKILL.md y guarda los cambios como una anulación del vault',
 			'web.plugins.skills.editTooltip' => 'Editar esta habilidad del vault',
@@ -11898,8 +11947,6 @@ extension on TranslationsEs {
 			'web.plugins.skills.editor.createTitle' => 'Nueva habilidad',
 			'web.plugins.skills.editor.customizeTitle' => ({required Object id}) => 'Personalizar la integrada: ${id}',
 			'web.plugins.skills.editor.editTitle' => ({required Object id}) => 'Editar habilidad: ${id}',
-			_ => null,
-		} ?? switch (path) {
 			'web.plugins.skills.editor.customizeDescription' => 'Estás viendo una habilidad integrada incorporada en opendray. Al guardar se creará una anulación del vault con el mismo id, tus ediciones se guardan en ~/.opendray/vault/skills/<id>/SKILL.md y ocultan la integrada hasta que la Restablezcas.',
 			'web.plugins.skills.editor.editDescription' => 'Formato SKILL.md: frontmatter con name + description, luego instrucciones en markdown. La descripción aparece en el índice de Tier 1 del agente.',
 			'web.plugins.skills.editor.idLabel' => 'ID',
@@ -12400,6 +12447,8 @@ extension on TranslationsEs {
 			'web.serverSettings.fields.claudeWatcher.label' => 'Watcher de cuentas',
 			'web.serverSettings.fields.claudeWatcher.hint' => 'Vigila accounts_dir y auto-registra una cuenta nueva cuando aparece un .credentials.json (resultado de CLAUDE_CONFIG_DIR=<dir> claude login).',
 			'web.serverSettings.fields.claudeAutoFailover.label' => 'Auto-failover por rate limit',
+			_ => null,
+		} ?? switch (path) {
 			'web.serverSettings.fields.claudeAutoFailover.hint' => 'Cambia una session viva a otra cuenta de Claude al chocar con un rate limit. Opt-in: cambia la atribución de facturación sin un clic.',
 			'web.serverSettings.fields.mobileTokenTTL.label' => 'TTL del token móvil',
 			'web.serverSettings.fields.mobileTokenTTL.hint' => 'Vida de los tokens emitidos a la app móvil. Por defecto 720h (30 días).',
@@ -12412,8 +12461,6 @@ extension on TranslationsEs {
 			'web.serverSettings.memoryInspectorCard.heading' => 'Inspector',
 			'web.serverSettings.memoryInspectorCard.description' => 'Explora, busca y edita las memorias almacenadas en la página dedicada.',
 			'web.serverSettings.memoryInspectorCard.openButton' => 'Abrir Memory →',
-			_ => null,
-		} ?? switch (path) {
 			'web.serverSettings.localOnnxBanner' => 'Requiere que el binario se compile con <1>-tags local_onnx</1>. La compilación estándar devuelve un error de stub claro cuando se selecciona este backend. Consulta el tutorial <3>Memory → ONNX local</3> para los pasos de configuración.',
 			'web.serverSettings.stringList.noneDefault' => '(ninguno, usando los valores por defecto integrados)',
 			'web.serverSettings.stringList.addPath' => 'Añadir ruta',
@@ -12914,6 +12961,8 @@ extension on TranslationsEs {
 			'web.knowledge.distill.skillifyHint' => 'Renderizar como skill e inyectar en cada arranque',
 			'web.knowledge.distill.discard' => 'Descartar',
 			'web.knowledge.distill.retire' => 'Retirar skill',
+			_ => null,
+		} ?? switch (path) {
 			'web.knowledge.distill.injectedBadge' => 'inyectado',
 			'web.knowledge.distill.skillifiedToast' => 'Promovido — publicado en Plugins → Agent Skills; las nuevas sessions reciben esta skill',
 			'web.knowledge.distill.removedToast' => 'Eliminado',
@@ -12926,8 +12975,6 @@ extension on TranslationsEs {
 			'web.knowledge.distill.viewHint' => 'Clic para ver el procedimiento completo',
 			'web.knowledge.distill.inAgentSkills' => 'en Plugins → Agent Skills',
 			'web.knowledge.distill.agentSkillsHint' => 'El SKILL.md renderizado vive en el vault de skills — míralo o gestiónalo en Plugins → Agent Skills.',
-			_ => null,
-		} ?? switch (path) {
 			'web.knowledge.distill.notInVault' => 'desactivado — SKILL.md retirado del vault',
 			'web.knowledge.distill.compiledBadge' => 'compilado',
 			'web.knowledge.distill.compiledHint' => 'Incluye un run.sh ejecutable con paso de validación; al promover también se registra como tarea personalizada',
@@ -13417,6 +13464,21 @@ extension on TranslationsEs {
 			'sessions.action.errors.stop' => ({required Object error}) => 'Falló al detener: ${error}',
 			'sessions.action.errors.start' => ({required Object error}) => 'Falló al reiniciar: ${error}',
 			'sessions.action.errors.delete' => ({required Object error}) => 'Falló al eliminar: ${error}',
+			'sessions.multiSelect.enter' => 'Seleccionar sesiones',
+			'sessions.multiSelect.title' => ({required Object n}) => '${n} seleccionadas',
+			'sessions.multiSelect.selectAll' => 'Seleccionar todo',
+			'sessions.multiSelect.stop' => 'Detener',
+			'sessions.multiSelect.delete' => 'Eliminar',
+			'sessions.multiSelect.confirmStopTitle' => 'Detener sesiones',
+			'sessions.multiSelect.confirmStop' => ({required Object n}) => '¿Detener ${n} sesiones activas?',
+			'sessions.multiSelect.confirmDeleteTitle' => 'Eliminar sesiones',
+			'sessions.multiSelect.confirmDelete' => ({required Object n}) => '¿Eliminar permanentemente las ${n} sesiones seleccionadas? Su historial se perderá.',
+			'sessions.multiSelect.confirmDeleteLiveNote' => ({required Object n}) => ' ${n} de ellas siguen activas y se terminarán.',
+			'sessions.multiSelect.doneStopped' => ({required Object n}) => '${n} sesiones detenidas',
+			_ => null,
+		} ?? switch (path) {
+			'sessions.multiSelect.doneDeleted' => ({required Object n}) => '${n} sesiones eliminadas',
+			'sessions.multiSelect.partialFailed' => ({required Object n}) => '${n} operaciones fallaron',
 			'sessions.dirPicker.parent' => 'Superior',
 			'sessions.dirPicker.newFolder' => 'Nueva carpeta',
 			'sessions.dirPicker.useThisFolder' => 'Usar esta carpeta',
@@ -13440,8 +13502,6 @@ extension on TranslationsEs {
 			'sessions.inspector.cortex.title' => 'Espacio Cortex',
 			'sessions.inspector.cortex.blurb' => 'Objetivo, plan, diario, bandeja y limpieza de memoria de este proyecto — el Cortex mantenido por IA.',
 			'sessions.inspector.cortex.open' => 'Abrir espacio Cortex',
-			_ => null,
-		} ?? switch (path) {
 			'sessions.inspector.shared.refresh' => 'Actualizar',
 			'sessions.inspector.shared.inserted' => ({required Object text}) => 'Insertado: ${text}',
 			'sessions.inspector.shared.insertFailedApi' => ({required Object status, required Object message}) => 'Falló la inserción (${status}): ${message}',
@@ -13929,6 +13989,8 @@ extension on TranslationsEs {
 			'memoryArchived.restoredAllToast' => ({required Object count}) => '${count} memorias restauradas',
 			'memoryArchived.deletedToast' => 'Eliminada permanentemente',
 			'memoryArchived.deletedAllToast' => ({required Object count}) => '${count} memorias eliminadas',
+			_ => null,
+		} ?? switch (path) {
 			'memoryArchived.deleteFailed' => ({required Object error}) => 'Error al eliminar: ${error}',
 			'memoryArchived.summary' => ({required Object projects, required Object memories}) => '${projects} proyectos · ${memories} archivadas',
 			'project.title' => 'Proyecto',
@@ -13954,8 +14016,6 @@ extension on TranslationsEs {
 			'project.health.daysAgo' => ({required Object count}) => 'hace ${count}d',
 			'project.conflicts.subtitle' => 'Contradicciones que el detector diario encontró entre hechos, plan, objetivo y entradas de diario.',
 			'project.conflicts.empty' => 'No hay conflictos pendientes. Pulsa Detectar ahora para un barrido bajo demanda.',
-			_ => null,
-		} ?? switch (path) {
 			'project.conflicts.detectNow' => 'Detectar ahora',
 			'project.conflicts.detected' => ({required Object count}) => '${count} conflicto(s) nuevo(s) encontrado(s)',
 			'project.conflicts.accept' => 'Aceptar',
@@ -14443,6 +14503,8 @@ extension on TranslationsEs {
 			'skills.saveFailedGeneric' => ({required Object error}) => 'Error al guardar: ${error}',
 			'skills.resetTitle' => '¿Restablecer al integrado?',
 			'skills.deleteTitle' => '¿Eliminar skill?',
+			_ => null,
+		} ?? switch (path) {
 			'skills.resetBody' => ({required Object id}) => 'Elimina el override del vault para ${id}. Las sesiones recurrirán al cuerpo integrado.',
 			'skills.resetButton' => 'Restablecer',
 			'skills.resetSnack' => ({required Object id}) => '${id} restablecido al integrado.',
@@ -14468,8 +14530,6 @@ extension on TranslationsEs {
 			'customTasks.deleteFailedApi' => ({required Object error}) => 'Error al eliminar: ${error}',
 			'customTasks.deleteFailedGeneric' => ({required Object error}) => 'Error al eliminar: ${error}',
 			'customTasks.popupEdit' => 'Editar',
-			_ => null,
-		} ?? switch (path) {
 			'customTasks.popupDelete' => 'Eliminar',
 			'customTasks.nameHint' => 'p. ej. backend-tests',
 			'customTasks.commandHint' => '/run pnpm test --filter backend',
@@ -14957,6 +15017,8 @@ extension on TranslationsEs {
 			'settings.security.appLockUnavailable' => 'Este dispositivo no tiene código ni biometría configurados',
 			'settings.security.appLockFailed' => 'No se pudo activar el bloqueo de la app',
 			'memoryQuarantine.title' => 'Cuarentena',
+			_ => null,
+		} ?? switch (path) {
 			'memoryQuarantine.subtitle' => 'Hechos que necesitan revisión antes de contar como memoria durable: las capturas de integraciones llegan aquí por política, y puedes poner cualquier memoria en cuarentena a mano. Promueve lo verdadero; descarta el resto — las filas sin revisar expiran solas.',
 			'memoryQuarantine.empty' => 'Nada en cuarentena.',
 			'memoryQuarantine.loadFailed' => ({required Object error}) => 'Error al cargar: ${error}',
@@ -14982,8 +15044,6 @@ extension on TranslationsEs {
 			'cortexHub.knowledgeDesc' => 'Experiencia destilada entre proyectos.',
 			'cortexHub.quarantineBadge' => ({required Object count}) => '${count} por revisar',
 			'cortexHub.pendingBadge' => ({required Object count}) => '${count} pendientes',
-			_ => null,
-		} ?? switch (path) {
 			'cortexHub.disabled' => 'desactivado',
 			'cortexHub.inboxTitle' => ({required Object count}) => 'Propuestas pendientes (${count})',
 			'cortexHub.inboxHint' => 'Actualizaciones propuestas por la IA a los informes de proyecto y páginas del KB. Aprobar publica, rechazar descarta.',

@@ -96,6 +96,7 @@ class SessionSummary {
     this.opencodeAccountId,
     this.workDir,
     this.worktreeBranch,
+    this.parentSessionId,
   });
 
   factory SessionSummary.fromJson(Map<String, dynamic> json) => SessionSummary(
@@ -134,6 +135,10 @@ class SessionSummary {
         worktreeBranch: (json['worktree_branch'] as String?)?.isNotEmpty ?? false
             ? json['worktree_branch'] as String
             : null,
+        parentSessionId:
+            (json['parent_session_id'] as String?)?.isNotEmpty ?? false
+                ? json['parent_session_id'] as String
+                : null,
       );
 
   final String id;
@@ -165,6 +170,10 @@ class SessionSummary {
   final String? workDir;
   // Managed branch (opendray/<id>) of the worktree this session OWNS.
   final String? worktreeBranch;
+  // Session this one was spawned on behalf of (e.g. a Task Runner
+  // shell under its originator). Bulk delete removes children before
+  // parents so this FK never dangles mid-batch.
+  final String? parentSessionId;
 
   // Where the session's process actually runs.
   String get effectiveWorkDir => workDir ?? cwd;

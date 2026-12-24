@@ -446,6 +446,7 @@ class TranslationsSessionsEn {
 	late final TranslationsSessionsDetailEn detail = TranslationsSessionsDetailEn.internal(_root);
 	late final TranslationsSessionsTerminalEn terminal = TranslationsSessionsTerminalEn.internal(_root);
 	late final TranslationsSessionsActionEn action = TranslationsSessionsActionEn.internal(_root);
+	late final TranslationsSessionsMultiSelectEn multiSelect = TranslationsSessionsMultiSelectEn.internal(_root);
 	late final TranslationsSessionsDirPickerEn dirPicker = TranslationsSessionsDirPickerEn.internal(_root);
 	late final TranslationsSessionsInspectorEn inspector = TranslationsSessionsInspectorEn.internal(_root);
 	late final TranslationsSessionsSpawnSheetEn spawnSheet = TranslationsSessionsSpawnSheetEn.internal(_root);
@@ -4121,6 +4122,54 @@ class TranslationsSessionsActionEn {
 	late final TranslationsSessionsActionErrorsEn errors = TranslationsSessionsActionErrorsEn.internal(_root);
 }
 
+// Path: sessions.multiSelect
+class TranslationsSessionsMultiSelectEn {
+	TranslationsSessionsMultiSelectEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Select sessions'
+	String get enter => 'Select sessions';
+
+	/// en: '{n} selected'
+	String title({required Object n}) => '${n} selected';
+
+	/// en: 'Select all'
+	String get selectAll => 'Select all';
+
+	/// en: 'Stop'
+	String get stop => 'Stop';
+
+	/// en: 'Delete'
+	String get delete => 'Delete';
+
+	/// en: 'Stop sessions'
+	String get confirmStopTitle => 'Stop sessions';
+
+	/// en: 'Stop {n} live sessions?'
+	String confirmStop({required Object n}) => 'Stop ${n} live sessions?';
+
+	/// en: 'Delete sessions'
+	String get confirmDeleteTitle => 'Delete sessions';
+
+	/// en: 'Delete {n} selected sessions permanently? Their history will be gone.'
+	String confirmDelete({required Object n}) => 'Delete ${n} selected sessions permanently? Their history will be gone.';
+
+	/// en: ' {n} of them are live and will be terminated.'
+	String confirmDeleteLiveNote({required Object n}) => ' ${n} of them are live and will be terminated.';
+
+	/// en: 'Stopped {n} sessions'
+	String doneStopped({required Object n}) => 'Stopped ${n} sessions';
+
+	/// en: 'Deleted {n} sessions'
+	String doneDeleted({required Object n}) => 'Deleted ${n} sessions';
+
+	/// en: '{n} operations failed'
+	String partialFailed({required Object n}) => '${n} operations failed';
+}
+
 // Path: sessions.dirPicker
 class TranslationsSessionsDirPickerEn {
 	TranslationsSessionsDirPickerEn.internal(this._root);
@@ -6755,6 +6804,42 @@ class TranslationsWebSessionsListEn {
 
 	/// en: 'Mine'
 	String get showMine => 'Mine';
+
+	/// en: 'Toggle bulk selection'
+	String get selectAria => 'Toggle bulk selection';
+
+	/// en: 'Select sessions'
+	String get selectTooltip => 'Select sessions';
+
+	/// en: 'Select all'
+	String get selectAllLabel => 'Select all';
+
+	/// en: '{count} selected'
+	String selectionCount({required Object count}) => '${count} selected';
+
+	/// en: 'Stop ({count})'
+	String bulkStop({required Object count}) => 'Stop (${count})';
+
+	/// en: 'Delete ({count})'
+	String bulkDelete({required Object count}) => 'Delete (${count})';
+
+	/// en: 'Stop {count} live sessions?'
+	String confirmBulkStop({required Object count}) => 'Stop ${count} live sessions?';
+
+	/// en: 'Remove {count} selected sessions?'
+	String confirmBulkDelete({required Object count}) => 'Remove ${count} selected sessions?';
+
+	/// en: ' {count} of them are live and will be terminated.'
+	String confirmBulkDeleteLiveNote({required Object count}) => ' ${count} of them are live and will be terminated.';
+
+	/// en: 'Stopped {count} sessions'
+	String bulkStoppedToast({required Object count}) => 'Stopped ${count} sessions';
+
+	/// en: 'Removed {count} sessions'
+	String bulkDeletedToast({required Object count}) => 'Removed ${count} sessions';
+
+	/// en: '{count} operations failed'
+	String bulkFailedToast({required Object count}) => '${count} operations failed';
 }
 
 // Path: web.sessions.tabs
@@ -11736,16 +11821,16 @@ class TranslationsWebSettingsUsersEn {
 	/// en: 'Add user'
 	String get add => 'Add user';
 
-	/// en: 'User {{user}} created'
-	String created({required Object {user}) => 'User ${{user}} created';
+	/// en: 'User {user} created'
+	String created({required Object user}) => 'User ${user} created';
 
 	late final TranslationsWebSettingsUsersRolesEn roles = TranslationsWebSettingsUsersRolesEn.internal(_root);
 
 	/// en: 'Primary admin (set in config, keyfile or env)'
 	String get primary => 'Primary admin (set in config, keyfile or env)';
 
-	/// en: 'Last login {{when}}'
-	String lastLogin({required Object {when}) => 'Last login ${{when}}';
+	/// en: 'Last login {when}'
+	String lastLogin({required Object when}) => 'Last login ${when}';
 
 	/// en: 'Never logged in'
 	String get neverLoggedIn => 'Never logged in';
@@ -11759,8 +11844,8 @@ class TranslationsWebSettingsUsersEn {
 	/// en: 'Reset password'
 	String get resetPassword => 'Reset password';
 
-	/// en: 'New password for {{user}}'
-	String resetPrompt({required Object {user}) => 'New password for ${{user}}';
+	/// en: 'New password for {user}'
+	String resetPrompt({required Object user}) => 'New password for ${user}';
 
 	/// en: 'Password reset; the user must sign in again'
 	String get passwordReset => 'Password reset; the user must sign in again';
@@ -11768,8 +11853,8 @@ class TranslationsWebSettingsUsersEn {
 	/// en: 'Delete'
 	String get delete => 'Delete';
 
-	/// en: 'Delete user {{user}}? Their sessions stay.'
-	String deleteConfirm({required Object {user}) => 'Delete user ${{user}}? Their sessions stay.';
+	/// en: 'Delete user {user}? Their sessions stay.'
+	String deleteConfirm({required Object user}) => 'Delete user ${user}? Their sessions stay.';
 }
 
 // Path: web.settings.changeCredentials
@@ -15614,8 +15699,8 @@ class TranslationsWebSessionsListRowEn {
 	/// en: 'Isolated worktree session on branch {branch}'
 	String worktreeTitle({required Object branch}) => 'Isolated worktree session on branch ${branch}';
 
-	/// en: 'Started by {{owner}}'
-	String ownerTitle({required Object {owner}) => 'Started by ${{owner}}';
+	/// en: 'Started by {owner}'
+	String ownerTitle({required Object owner}) => 'Started by ${owner}';
 }
 
 // Path: web.sessions.inspector.tabs
@@ -20043,10 +20128,22 @@ extension on Translations {
 			'web.sessions.list.row.titleRemove' => 'Remove',
 			'web.sessions.list.row.claudeAccountTitle' => ({required Object label}) => 'Claude account: ${label}',
 			'web.sessions.list.row.worktreeTitle' => ({required Object branch}) => 'Isolated worktree session on branch ${branch}',
-			'web.sessions.list.row.ownerTitle' => ({required Object {owner}) => 'Started by ${{owner}}',
+			'web.sessions.list.row.ownerTitle' => ({required Object owner}) => 'Started by ${owner}',
 			'web.sessions.list.deleteFailedToast' => 'Delete failed',
 			'web.sessions.list.showAll' => 'All',
 			'web.sessions.list.showMine' => 'Mine',
+			'web.sessions.list.selectAria' => 'Toggle bulk selection',
+			'web.sessions.list.selectTooltip' => 'Select sessions',
+			'web.sessions.list.selectAllLabel' => 'Select all',
+			'web.sessions.list.selectionCount' => ({required Object count}) => '${count} selected',
+			'web.sessions.list.bulkStop' => ({required Object count}) => 'Stop (${count})',
+			'web.sessions.list.bulkDelete' => ({required Object count}) => 'Delete (${count})',
+			'web.sessions.list.confirmBulkStop' => ({required Object count}) => 'Stop ${count} live sessions?',
+			'web.sessions.list.confirmBulkDelete' => ({required Object count}) => 'Remove ${count} selected sessions?',
+			'web.sessions.list.confirmBulkDeleteLiveNote' => ({required Object count}) => ' ${count} of them are live and will be terminated.',
+			'web.sessions.list.bulkStoppedToast' => ({required Object count}) => 'Stopped ${count} sessions',
+			'web.sessions.list.bulkDeletedToast' => ({required Object count}) => 'Removed ${count} sessions',
+			'web.sessions.list.bulkFailedToast' => ({required Object count}) => '${count} operations failed',
 			'web.sessions.tabs.closeAria' => 'Close tab and remove session',
 			'web.sessions.tabs.closeTitle' => 'Close tab and remove session',
 			'web.sessions.page.removedToast' => 'Session removed',
@@ -20450,6 +20547,8 @@ extension on Translations {
 			'web.memoryWorkers.summarizerProviderLabel' => 'Summarizer provider',
 			'web.memoryWorkers.registryDefault' => 'Registry default',
 			'web.memoryWorkers.cliLabel' => 'CLI',
+			_ => null,
+		} ?? switch (path) {
 			'web.memoryWorkers.selectPlaceholder' => 'Select',
 			'web.memoryWorkers.cliClaude' => 'Claude',
 			'web.memoryWorkers.claudeAccountLabel' => 'Claude account',
@@ -20462,8 +20561,6 @@ extension on Translations {
 			'web.memoryWorkers.tableWhen' => 'when',
 			'web.memoryWorkers.tableWorker' => 'worker',
 			'web.memoryWorkers.tableMs' => 'ms',
-			_ => null,
-		} ?? switch (path) {
 			'web.memoryWorkers.tableOk' => 'ok',
 			'web.memoryWorkers.savedToast' => ({required Object label}) => '${label} updated',
 			'web.memoryWorkers.saveFailedToast' => 'Save failed',
@@ -20964,6 +21061,8 @@ extension on Translations {
 			'web.notes.syncBadge.conflictLabel' => 'Conflict',
 			'web.notes.syncBadge.conflictTooltip' => 'Vault has unresolved conflicts — click to recover',
 			'web.notes.syncBadge.syncFallback' => 'sync',
+			_ => null,
+		} ?? switch (path) {
 			'web.notes.syncBadge.tooltip' => ({required Object branch, required Object files, required Object ahead, required Object behind}) => 'branch ${branch} · ${files} changes · ${ahead} ahead · ${behind} behind',
 			'web.notes.syncBadge.tooltipAutoOn' => ' · auto-sync on',
 			'web.notes.syncBadge.tooltipLastError' => ({required Object error}) => ' · last error: ${error}',
@@ -20976,8 +21075,6 @@ extension on Translations {
 			'web.notes.flatten.nothingToMove' => 'Nothing to move.',
 			'web.notes.flatten.skipped' => ({required Object count}) => 'Left alone (${count}):',
 			'web.notes.flatten.convert' => ({required Object count}) => 'Convert ${count} document(s)',
-			_ => null,
-		} ?? switch (path) {
 			'web.notes.flatten.done' => ({required Object count}) => 'Moved ${count} document(s). Restart the gateway to pick up the new layout.',
 			'web.notes.flatten.restartHint' => 'Restart the gateway afterwards.',
 			'web.notes.doc.rename' => 'Rename',
@@ -21478,6 +21575,8 @@ extension on Translations {
 			'web.plugins.mcpSecrets.deleteConfirm' => ({required Object key}) => 'Delete secret "${key}"? Any mcp.json that references \$${key} will fall back to the literal placeholder until you set a new value.',
 			'web.plugins.mcpSecrets.removedToast' => 'Secret removed',
 			'web.plugins.mcpSecrets.deleteFailedToast' => 'Delete failed',
+			_ => null,
+		} ?? switch (path) {
 			'web.plugins.mcpSecrets.editor.addTitle' => 'Add secret',
 			'web.plugins.mcpSecrets.editor.updateTitle' => ({required Object key}) => 'Update ${key}',
 			'web.plugins.mcpSecrets.editor.addDescription' => ({required Object KEY}) => 'Stored encrypted on disk if the OS keychain is available. Reference it from any mcp.json env / headers / args / url with \$${KEY}.',
@@ -21490,8 +21589,6 @@ extension on Translations {
 			'web.plugins.mcpSecrets.editor.valueHint' => 'Hidden as you type. Saved value is never returned over the API.',
 			'web.plugins.mcpSecrets.editor.addedToast' => 'Secret added',
 			'web.plugins.mcpSecrets.editor.updatedToast' => 'Secret updated',
-			_ => null,
-		} ?? switch (path) {
 			'web.plugins.mcpSecrets.editor.saveFailedToast' => 'Save failed',
 			'web.plugins.skills.title' => 'Agent skills',
 			'web.plugins.skills.description' => 'Reusable capabilities injected into Claude sessions as a Tier 1 index — the agent loads full SKILL.md on demand via <1>opendray skill describe &lt;id&gt;</1>. Built-ins ship in the binary but can be <3>customized</3> — your edits land at <5>~/.opendray/vault/skills/&lt;id&gt;/SKILL.md</5> and override the embedded version. Use Reset to revert.',
@@ -21992,6 +22089,8 @@ extension on Translations {
 			'web.serverSettings.fields.codexSessionsRoot.label' => 'Sessions root',
 			'web.serverSettings.fields.codexSessionsRoot.hint' => 'Directory walked for Codex rollout JSONL files. Default ~/.codex/sessions.',
 			'web.serverSettings.fields.antigravityConversationsRoot.label' => 'Conversations directory',
+			_ => null,
+		} ?? switch (path) {
 			'web.serverSettings.fields.antigravityConversationsRoot.hint' => 'Root holding agy\'s per-conversation .db files. Default ~/.gemini/antigravity-cli/conversations.',
 			'web.serverSettings.fields.backupLocalDir.label' => 'Local backup directory',
 			'web.serverSettings.fields.backupLocalDir.hint' => 'Default root for the auto-created `local` target. Empty = ~/.opendray/backups. Restart required.',
@@ -22004,8 +22103,6 @@ extension on Translations {
 			'web.serverSettings.fields.memoryDedup.label' => 'Dedup threshold',
 			'web.serverSettings.fields.memoryDedup.hint' => 'Write-time fold threshold: similarity above this updates the existing memory instead of inserting a near-duplicate. 0 = embedder-relative default; negative disables folding.',
 			'web.serverSettings.fields.gatekeeperEnabled.label' => 'Gatekeeper',
-			_ => null,
-		} ?? switch (path) {
 			'web.serverSettings.fields.gatekeeperEnabled.hint' => 'Pre-write LLM judge: decides whether a memory_store call carries a durable fact or noise. Which LLM runs it is routed in Cortex settings → Workers.',
 			'web.serverSettings.fields.gatekeeperLatency.label' => 'Gatekeeper max latency (ms)',
 			'web.serverSettings.fields.gatekeeperLatency.hint' => 'Above this the gatekeeper degrades to "allow" rather than blocking the write on a slow LLM. Default 2000.',
@@ -22159,19 +22256,19 @@ extension on Translations {
 			'web.settings.users.displayName' => 'Display name',
 			'web.settings.users.password' => 'Password',
 			'web.settings.users.add' => 'Add user',
-			'web.settings.users.created' => ({required Object {user}) => 'User ${{user}} created',
+			'web.settings.users.created' => ({required Object user}) => 'User ${user} created',
 			'web.settings.users.roles.admin' => 'Admin',
 			'web.settings.users.roles.member' => 'Member',
 			'web.settings.users.primary' => 'Primary admin (set in config, keyfile or env)',
-			'web.settings.users.lastLogin' => ({required Object {when}) => 'Last login ${{when}}',
+			'web.settings.users.lastLogin' => ({required Object when}) => 'Last login ${when}',
 			'web.settings.users.neverLoggedIn' => 'Never logged in',
 			'web.settings.users.enable' => 'Enable',
 			'web.settings.users.disable' => 'Disable',
 			'web.settings.users.resetPassword' => 'Reset password',
-			'web.settings.users.resetPrompt' => ({required Object {user}) => 'New password for ${{user}}',
+			'web.settings.users.resetPrompt' => ({required Object user}) => 'New password for ${user}',
 			'web.settings.users.passwordReset' => 'Password reset; the user must sign in again',
 			'web.settings.users.delete' => 'Delete',
-			'web.settings.users.deleteConfirm' => ({required Object {user}) => 'Delete user ${{user}}? Their sessions stay.',
+			'web.settings.users.deleteConfirm' => ({required Object user}) => 'Delete user ${user}? Their sessions stay.',
 			'web.settings.changeCredentials.title' => 'Change credentials',
 			'web.settings.changeCredentials.description' => 'Verify your current password, then pick new credentials. All other signed-in sessions will be revoked.',
 			'web.settings.changeCredentials.currentPassword' => 'Current password',
@@ -22506,6 +22603,8 @@ extension on Translations {
 			'web.knowledge.kb.newPage.inject' => 'inject into every spawn',
 			'web.knowledge.kb.newPage.injectHint' => 'Off (recommended for most): the page stays out of the spawn banner and agents reach it on demand via memory search. On: foundational pages inject as binding rules, emergent pages as reference.',
 			'web.knowledge.kb.newPage.create' => 'Create page',
+			_ => null,
+		} ?? switch (path) {
 			'web.knowledge.kb.newPage.createdToast' => 'Knowledge page created',
 			'web.knowledge.kb.pageSettings.button' => 'Settings',
 			'web.knowledge.kb.pageSettings.title' => 'Page settings',
@@ -22518,8 +22617,6 @@ extension on Translations {
 			'web.knowledge.kb.librarian.button' => 'Manage KB with AI',
 			'web.knowledge.kb.librarian.hint' => 'Launch a cross-page AI librarian that can organize, create and edit any knowledge page',
 			'web.knowledge.kb.librarian.launchedToast' => 'KB Librarian session started',
-			_ => null,
-		} ?? switch (path) {
 			'web.knowledge.kb.librarian.title' => 'Launch KB Librarian',
 			'web.knowledge.kb.librarian.dialogHint' => 'Pick the cloud agent that will organize your knowledge base. It gets read + write tools across all KB pages.',
 			'web.knowledge.kb.librarian.provider' => 'Cloud agent',
@@ -23020,6 +23117,8 @@ extension on Translations {
 			'sessions.terminal.snackbar.imagePickerFailed' => ({required Object error}) => 'Image picker failed: ${error}',
 			'sessions.terminal.snackbar.uploadingImage' => 'Uploading image…',
 			'sessions.terminal.snackbar.imageAttached' => ({required Object path}) => 'Image attached: ${path}',
+			_ => null,
+		} ?? switch (path) {
 			'sessions.terminal.snackbar.uploadFailed' => ({required Object status, required Object message}) => 'Upload failed (${status}): ${message}',
 			'sessions.terminal.snackbar.uploadFailedGeneric' => ({required Object error}) => 'Upload failed: ${error}',
 			'sessions.terminal.imageSource.photoLibrary' => 'Photo library',
@@ -23032,8 +23131,6 @@ extension on Translations {
 			'sessions.terminal.attachments.clear' => 'Clear all',
 			'sessions.terminal.attachments.remove' => ({required Object name}) => 'Remove ${name}',
 			'sessions.terminal.connection.connecting' => 'Connecting…',
-			_ => null,
-		} ?? switch (path) {
 			'sessions.terminal.connection.connected' => 'Connected',
 			'sessions.terminal.connection.reconnecting' => 'Reconnecting…',
 			'sessions.terminal.connection.reconnectingWithError' => ({required Object error}) => 'Reconnecting (${error})…',
@@ -23057,6 +23154,19 @@ extension on Translations {
 			'sessions.action.errors.stop' => ({required Object error}) => 'Stop failed: ${error}',
 			'sessions.action.errors.start' => ({required Object error}) => 'Restart failed: ${error}',
 			'sessions.action.errors.delete' => ({required Object error}) => 'Delete failed: ${error}',
+			'sessions.multiSelect.enter' => 'Select sessions',
+			'sessions.multiSelect.title' => ({required Object n}) => '${n} selected',
+			'sessions.multiSelect.selectAll' => 'Select all',
+			'sessions.multiSelect.stop' => 'Stop',
+			'sessions.multiSelect.delete' => 'Delete',
+			'sessions.multiSelect.confirmStopTitle' => 'Stop sessions',
+			'sessions.multiSelect.confirmStop' => ({required Object n}) => 'Stop ${n} live sessions?',
+			'sessions.multiSelect.confirmDeleteTitle' => 'Delete sessions',
+			'sessions.multiSelect.confirmDelete' => ({required Object n}) => 'Delete ${n} selected sessions permanently? Their history will be gone.',
+			'sessions.multiSelect.confirmDeleteLiveNote' => ({required Object n}) => ' ${n} of them are live and will be terminated.',
+			'sessions.multiSelect.doneStopped' => ({required Object n}) => 'Stopped ${n} sessions',
+			'sessions.multiSelect.doneDeleted' => ({required Object n}) => 'Deleted ${n} sessions',
+			'sessions.multiSelect.partialFailed' => ({required Object n}) => '${n} operations failed',
 			'sessions.dirPicker.parent' => 'Parent',
 			'sessions.dirPicker.newFolder' => 'New folder',
 			'sessions.dirPicker.useThisFolder' => 'Use this folder',
@@ -23521,6 +23631,8 @@ extension on Translations {
 			'memoryWorkers.modelCustom' => 'Custom…',
 			'memoryWorkers.modelCustomPlaceholder' => 'exact model id',
 			'memoryWorkers.modelBackToList' => 'List',
+			_ => null,
+		} ?? switch (path) {
 			'memoryWorkers.claudeAccountLabel' => 'Claude account',
 			'memoryWorkers.claudeAccountDefault' => 'Default',
 			'memoryWorkers.test' => 'Test',
@@ -23546,8 +23658,6 @@ extension on Translations {
 			'memoryWorkers.tasks.planDrift.label' => 'Plan drift detector',
 			'memoryWorkers.tasks.planDrift.description' => 'After each session ends, checks whether the project plan needs updating and files a proposal. Fits an agent worker for richer reasoning.',
 			'memoryWorkers.tasks.conflictDetector.label' => 'Cross-layer conflict detector',
-			_ => null,
-		} ?? switch (path) {
 			'memoryWorkers.tasks.conflictDetector.description' => 'Daily scan that finds contradictions between facts / plan / goal / journal. Higher-quality model = fewer false positives.',
 			'memoryWorkers.tasks.capture.label' => 'Capture engine',
 			'memoryWorkers.tasks.capture.description' => 'Per-trigger fact extraction from session transcripts. Agent mode gives noticeably better facts on long sessions; summarizer mode is cheap and local.',
@@ -24035,6 +24145,8 @@ extension on Translations {
 			'channels.kinds.discord.botTokenHint' => 'Application → Bot → Reset Token. Invite bot with send_messages + embed_links.',
 			'channels.kinds.discord.channelIdLabel' => 'Default channel ID',
 			'channels.kinds.discord.channelIdPlaceholder' => '123456789012345678 (optional)',
+			_ => null,
+		} ?? switch (path) {
 			'channels.kinds.feishu.description' => 'App-level credentials. Uses event subscription webhook for inbound. Public webhook URL is generated below — paste it into the Feishu dev console.',
 			'channels.kinds.feishu.afterCreateHint' => 'Open the webhook URL from the channel card and paste it into Feishu Open Platform → Event Subscriptions → Request URL.',
 			'channels.kinds.feishu.appIdLabel' => 'App ID',
@@ -24060,8 +24172,6 @@ extension on Translations {
 			'channels.kinds.wecom.webhookUrlLabel' => 'Or full webhook URL',
 			'onboarding.gatewayLabel' => 'Gateway URL',
 			'onboarding.gatewayHint' => 'https://opendray.example.com',
-			_ => null,
-		} ?? switch (path) {
 			'onboarding.kContinue' => 'Continue',
 			'skills.title' => 'Skills',
 			'skills.newSkill' => 'New skill',
@@ -24549,6 +24659,8 @@ extension on Translations {
 			'settings.serverSettings.fields.pathHelper' => 'Empty = resolve from PATH at startup.',
 			'settings.serverSettings.fields.accountsDir' => 'Accounts dir',
 			'settings.serverSettings.fields.accountsHelper' => 'Parent of per-account .claude/ subdirs. Empty = ~/.claude-accounts.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.serverSettings.fields.sessionsRoot' => 'Sessions root',
 			'settings.serverSettings.fields.sessionsRootHelper' => 'Empty = ~/.codex/sessions.',
 			'settings.serverSettings.fields.listenHelper' => 'host:port the gateway binds to. Restart required.',
@@ -24574,8 +24686,6 @@ extension on Translations {
 			'settings.serverSettings.fields.preventIdleSleep' => 'Idle sleep',
 			'settings.serverSettings.fields.preventIdleSleepHelper' => 'A sleeping Mac takes its network down, so the gateway stops answering from phone and web. "Stay awake on wall power" is the default and keeps it reachable (the screen still turns off). "Sleep, wake on traffic" saves power but needs Wake for network access, and the first request after a sleep is slow. macOS only.',
 			'settings.serverSettings.fields.sleepModeAc' => 'Stay awake on wall power',
-			_ => null,
-		} ?? switch (path) {
 			'settings.serverSettings.fields.sleepModeAlways' => 'Stay awake on any power',
 			'settings.serverSettings.fields.sleepModeOnDemand' => 'Sleep, wake on traffic',
 			'settings.serverSettings.fields.sleepModeOff' => 'Don\'t touch power',

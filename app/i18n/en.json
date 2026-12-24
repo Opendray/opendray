@@ -106,11 +106,23 @@
           "titleRemove": "Remove",
           "claudeAccountTitle": "Claude account: {label}",
           "worktreeTitle": "Isolated worktree session on branch {branch}",
-          "ownerTitle": "Started by {{owner}}"
+          "ownerTitle": "Started by {owner}"
         },
         "deleteFailedToast": "Delete failed",
         "showAll": "All",
-        "showMine": "Mine"
+        "showMine": "Mine",
+        "selectAria": "Toggle bulk selection",
+        "selectTooltip": "Select sessions",
+        "selectAllLabel": "Select all",
+        "selectionCount": "{count} selected",
+        "bulkStop": "Stop ({count})",
+        "bulkDelete": "Delete ({count})",
+        "confirmBulkStop": "Stop {count} live sessions?",
+        "confirmBulkDelete": "Remove {count} selected sessions?",
+        "confirmBulkDeleteLiveNote": " {count} of them are live and will be terminated.",
+        "bulkStoppedToast": "Stopped {count} sessions",
+        "bulkDeletedToast": "Removed {count} sessions",
+        "bulkFailedToast": "{count} operations failed"
       },
       "tabs": {
         "closeAria": "Close tab and remove session",
@@ -2771,21 +2783,21 @@
         "displayName": "Display name",
         "password": "Password",
         "add": "Add user",
-        "created": "User {{user}} created",
+        "created": "User {user} created",
         "roles": {
           "admin": "Admin",
           "member": "Member"
         },
         "primary": "Primary admin (set in config, keyfile or env)",
-        "lastLogin": "Last login {{when}}",
+        "lastLogin": "Last login {when}",
         "neverLoggedIn": "Never logged in",
         "enable": "Enable",
         "disable": "Disable",
         "resetPassword": "Reset password",
-        "resetPrompt": "New password for {{user}}",
+        "resetPrompt": "New password for {user}",
         "passwordReset": "Password reset; the user must sign in again",
         "delete": "Delete",
-        "deleteConfirm": "Delete user {{user}}? Their sessions stay."
+        "deleteConfirm": "Delete user {user}? Their sessions stay."
       },
       "changeCredentials": {
         "title": "Change credentials",
@@ -3928,6 +3940,21 @@
         "start": "Restart failed: {error}",
         "delete": "Delete failed: {error}"
       }
+    },
+    "multiSelect": {
+      "enter": "Select sessions",
+      "title": "{n} selected",
+      "selectAll": "Select all",
+      "stop": "Stop",
+      "delete": "Delete",
+      "confirmStopTitle": "Stop sessions",
+      "confirmStop": "Stop {n} live sessions?",
+      "confirmDeleteTitle": "Delete sessions",
+      "confirmDelete": "Delete {n} selected sessions permanently? Their history will be gone.",
+      "confirmDeleteLiveNote": " {n} of them are live and will be terminated.",
+      "doneStopped": "Stopped {n} sessions",
+      "doneDeleted": "Deleted {n} sessions",
+      "partialFailed": "{n} operations failed"
     },
     "dirPicker": {
       "parent": "Parent",
