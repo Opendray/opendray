@@ -11821,16 +11821,16 @@ class TranslationsWebSettingsUsersEn {
 	/// en: 'Add user'
 	String get add => 'Add user';
 
-	/// en: 'User {{user}} created'
-	String created({required Object {user}) => 'User ${{user}} created';
+	/// en: 'User {user} created'
+	String created({required Object user}) => 'User ${user} created';
 
 	late final TranslationsWebSettingsUsersRolesEn roles = TranslationsWebSettingsUsersRolesEn.internal(_root);
 
 	/// en: 'Primary admin (set in config, keyfile or env)'
 	String get primary => 'Primary admin (set in config, keyfile or env)';
 
-	/// en: 'Last login {{when}}'
-	String lastLogin({required Object {when}) => 'Last login ${{when}}';
+	/// en: 'Last login {when}'
+	String lastLogin({required Object when}) => 'Last login ${when}';
 
 	/// en: 'Never logged in'
 	String get neverLoggedIn => 'Never logged in';
@@ -11844,8 +11844,8 @@ class TranslationsWebSettingsUsersEn {
 	/// en: 'Reset password'
 	String get resetPassword => 'Reset password';
 
-	/// en: 'New password for {{user}}'
-	String resetPrompt({required Object {user}) => 'New password for ${{user}}';
+	/// en: 'New password for {user}'
+	String resetPrompt({required Object user}) => 'New password for ${user}';
 
 	/// en: 'Password reset; the user must sign in again'
 	String get passwordReset => 'Password reset; the user must sign in again';
@@ -11853,8 +11853,8 @@ class TranslationsWebSettingsUsersEn {
 	/// en: 'Delete'
 	String get delete => 'Delete';
 
-	/// en: 'Delete user {{user}}? Their sessions stay.'
-	String deleteConfirm({required Object {user}) => 'Delete user ${{user}}? Their sessions stay.';
+	/// en: 'Delete user {user}? Their sessions stay.'
+	String deleteConfirm({required Object user}) => 'Delete user ${user}? Their sessions stay.';
 }
 
 // Path: web.settings.changeCredentials
@@ -15699,8 +15699,8 @@ class TranslationsWebSessionsListRowEn {
 	/// en: 'Isolated worktree session on branch {branch}'
 	String worktreeTitle({required Object branch}) => 'Isolated worktree session on branch ${branch}';
 
-	/// en: 'Started by {{owner}}'
-	String ownerTitle({required Object {owner}) => 'Started by ${{owner}}';
+	/// en: 'Started by {owner}'
+	String ownerTitle({required Object owner}) => 'Started by ${owner}';
 }
 
 // Path: web.sessions.inspector.tabs
@@ -20128,7 +20128,7 @@ extension on Translations {
 			'web.sessions.list.row.titleRemove' => 'Remove',
 			'web.sessions.list.row.claudeAccountTitle' => ({required Object label}) => 'Claude account: ${label}',
 			'web.sessions.list.row.worktreeTitle' => ({required Object branch}) => 'Isolated worktree session on branch ${branch}',
-			'web.sessions.list.row.ownerTitle' => ({required Object {owner}) => 'Started by ${{owner}}',
+			'web.sessions.list.row.ownerTitle' => ({required Object owner}) => 'Started by ${owner}',
 			'web.sessions.list.deleteFailedToast' => 'Delete failed',
 			'web.sessions.list.showAll' => 'All',
 			'web.sessions.list.showMine' => 'Mine',
@@ -22256,19 +22256,19 @@ extension on Translations {
 			'web.settings.users.displayName' => 'Display name',
 			'web.settings.users.password' => 'Password',
 			'web.settings.users.add' => 'Add user',
-			'web.settings.users.created' => ({required Object {user}) => 'User ${{user}} created',
+			'web.settings.users.created' => ({required Object user}) => 'User ${user} created',
 			'web.settings.users.roles.admin' => 'Admin',
 			'web.settings.users.roles.member' => 'Member',
 			'web.settings.users.primary' => 'Primary admin (set in config, keyfile or env)',
-			'web.settings.users.lastLogin' => ({required Object {when}) => 'Last login ${{when}}',
+			'web.settings.users.lastLogin' => ({required Object when}) => 'Last login ${when}',
 			'web.settings.users.neverLoggedIn' => 'Never logged in',
 			'web.settings.users.enable' => 'Enable',
 			'web.settings.users.disable' => 'Disable',
 			'web.settings.users.resetPassword' => 'Reset password',
-			'web.settings.users.resetPrompt' => ({required Object {user}) => 'New password for ${{user}}',
+			'web.settings.users.resetPrompt' => ({required Object user}) => 'New password for ${user}',
 			'web.settings.users.passwordReset' => 'Password reset; the user must sign in again',
 			'web.settings.users.delete' => 'Delete',
-			'web.settings.users.deleteConfirm' => ({required Object {user}) => 'Delete user ${{user}}? Their sessions stay.',
+			'web.settings.users.deleteConfirm' => ({required Object user}) => 'Delete user ${user}? Their sessions stay.',
 			'web.settings.changeCredentials.title' => 'Change credentials',
 			'web.settings.changeCredentials.description' => 'Verify your current password, then pick new credentials. All other signed-in sessions will be revoked.',
 			'web.settings.changeCredentials.currentPassword' => 'Current password',
