@@ -111,13 +111,30 @@ func (t *Telegram) Start(_ context.Context, inbound channel.InboundFunc) error {
 	}
 	pollCtx, cancel := context.WithCancel(context.Background())
 	t.cancel = cancel
-	t.done = make(chan struct{})
-	go t.poll(pollCtx, inbound)
+	done := make(chan struct{})
+	t.done = done
+	// Stop must not return before EVERY goroutine spawned here has
+	// exited: a still-running publishCommands outliving Stop reads
+	// package state (the apiBase test seam) and races with whatever
+	// the caller does next.
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		t.poll(pollCtx, inbound)
+	}()
 	// Best-effort autocomplete registration — Telegram caches the
 	// command list per-bot and serves it on the "/" picker in every
 	// chat. Errors here are non-fatal (the bot still works without
 	// autocomplete) so we just log and proceed.
-	go t.publishCommands(pollCtx)
+	go func() {
+		defer wg.Done()
+		t.publishCommands(pollCtx)
+	}()
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
 	t.log.Info("telegram channel started")
 	return nil
 }
@@ -432,7 +449,6 @@ func (t *Telegram) recordHandle(msg *channel.ChannelMessage, mid int) {
 }
 
 func (t *Telegram) poll(ctx context.Context, inbound channel.InboundFunc) {
-	defer close(t.done)
 	backoff := time.Second
 	for {
 		select {
