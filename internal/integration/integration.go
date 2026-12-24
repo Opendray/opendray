@@ -75,13 +75,18 @@ const (
 	// provider's bypass flag (claude/antigravity --dangerously-skip-permissions /
 	// codex --dangerously-bypass-approvals-and-sandbox).
 	PermissionModeBypass PermissionMode = "bypass"
+	// PermissionModeAuto runs Claude Code in auto mode: a second Claude
+	// approves or blocks each tool call, pausing for a human only after
+	// repeated blocks. Providers without an equivalent keep their normal
+	// approval flow (same as default).
+	PermissionModeAuto PermissionMode = "auto"
 )
 
 // ValidPermissionMode reports whether m is a declared mode. Empty is
 // treated as the safe default by NormalizePermissionMode, not here.
 func ValidPermissionMode(m PermissionMode) bool {
 	switch m {
-	case PermissionModeDefault, PermissionModeBypass:
+	case PermissionModeDefault, PermissionModeBypass, PermissionModeAuto:
 		return true
 	}
 	return false

@@ -6,7 +6,7 @@ import (
 )
 
 func TestValidAndNormalizePermissionMode(t *testing.T) {
-	if !ValidPermissionMode(PermissionModeDefault) || !ValidPermissionMode(PermissionModeBypass) {
+	if !ValidPermissionMode(PermissionModeDefault) || !ValidPermissionMode(PermissionModeBypass) || !ValidPermissionMode(PermissionModeAuto) {
 		t.Error("default/bypass must be valid")
 	}
 	if ValidPermissionMode("yolo") || ValidPermissionMode("") {

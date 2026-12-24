@@ -41,7 +41,7 @@ Calibrate before reading the deep dives. These are verified properties of the cu
 - **Pure-API consumers receive `session.idle`, NOT `session.turn_completed`.** `session.turn_completed` is only emitted for sessions armed by the channel layer. A REST `POST /input` does NOT arm turn detection. If your code blocks on `session.turn_completed` for a pure-API session, **it will hang forever.** See [§7](#7-driving-a-session--getting-replies).
 - **No event replay.** If your event WebSocket disconnects, every event published during the gap is lost. There is no catch-up buffer. You MUST reconcile state via REST after reconnect.
 - **`POST /sessions` is not idempotent and `POST /input` is at-least-once.** Retrying a timed-out create leaks a session; retrying an input double-sends bytes to the PTY. There is no idempotency key. See [§13](#13-upgrades-restarts--offboarding).
-- **Permission is `permission_mode`, not a boolean.** The spawn profile's tool-approval policy is the provider-agnostic field **`permission_mode`** (`default` | `bypass`). It replaced the old `bypass_permissions` boolean, and that key is **no longer accepted on the wire** (a stray `bypass_permissions` in a request body is silently ignored). An omitted/empty `permission_mode` normalizes to `"default"` (the provider's normal approval flow). See [§6](#6-the-unified-spawn-profile-configuring-what-runs).
+- **Permission is `permission_mode`, not a boolean.** The spawn profile's tool-approval policy is the provider-agnostic field **`permission_mode`** (`default` | `auto` | `bypass`). It replaced the old `bypass_permissions` boolean, and that key is **no longer accepted on the wire** (a stray `bypass_permissions` in a request body is silently ignored). An omitted/empty `permission_mode` normalizes to `"default"` (the provider's normal approval flow). See [§6](#6-the-unified-spawn-profile-configuring-what-runs).
 
 ---
 
@@ -150,7 +150,7 @@ Content-Type: application/json
 | `default_claude_account_id` | optional | `""` | Spawn default. |
 | `mcp_servers` | optional | `[]` | Injection. JSON array. See [§6](#6-the-unified-spawn-profile-configuring-what-runs). |
 | `system_prompt` | optional | `""` | Injection. Markdown. |
-| `permission_mode` | optional | `default` | Injection. `default` \| `bypass`. Validated (`400 permission_mode must be default\|bypass`). Empty → `default`. See [§6](#6-the-unified-spawn-profile-configuring-what-runs) and [§11](#11-security--safety). |
+| `permission_mode` | optional | `default` | Injection. `default` \| `auto` \| `bypass`. Validated (`400 permission_mode must be default\|auto\|bypass`). Empty → `default`. See [§6](#6-the-unified-spawn-profile-configuring-what-runs) and [§11](#11-security--safety). |
 | `agent_id` | optional | `""` | **Reserved forward-compat slot.** Accepted and stored but **not read at runtime yet**: the future home for a named, reusable agent bundle that many integrations can share. Leave empty; today the spawn profile is always inline. |
 
 > **The default `memory_policy` is `none`.** (An internal code comment says "quarantine", but it is stale and wrong; the registration path sets `none`.)
@@ -303,7 +303,7 @@ These are **defaults**. A `POST /sessions` request that supplies its own `provid
 |---|---|---|
 | `mcp_servers` | JSON array | Provider-agnostic MCP server descriptors injected into every session you spawn. |
 | `system_prompt` | string | Boot system prompt injected into every session you spawn. |
-| `permission_mode` | string (`default` \| `bypass`) | Provider-agnostic tool-approval policy. `default` = the provider's normal approval flow; `bypass` = auto-approve every tool call (unattended). opendray maps this to each CLI's native bypass surface at spawn time. Empty → `default`. See below + [§11](#11-security--safety). |
+| `permission_mode` | string (`default` \| `auto` \| `bypass`) | Provider-agnostic tool-approval policy. `default` = the provider's normal approval flow; `auto` = Claude Code auto mode (a second Claude approves or blocks each tool call, pausing for a human after repeated blocks; other providers treat it as `default`); `bypass` = auto-approve every tool call (unattended). opendray maps this to each CLI's native bypass surface at spawn time. Empty → `default`. See below + [§11](#11-security--safety). |
 
 ### The hard rules
 
@@ -347,8 +347,11 @@ For `model` specifically there is a **higher** layer: a literal `--model X` in t
 | MCP | `--mcp-config <file>` | merged into `$HOME/.gemini/config/mcp_config.json` | config (manifest) |
 | System prompt | `--append-system-prompt` | `AGENTS.md` via `--add-dir` | `AGENTS.md` |
 | `permission_mode: bypass` | `--dangerously-skip-permissions` | `--dangerously-skip-permissions` | `--dangerously-bypass-approvals-and-sandbox` |
+| `permission_mode: auto` | `--permission-mode auto` (replaces the provider config's permission setting) | none (normal flow) | none (normal flow) |
 
 The bypass flag is appended **only** when `permission_mode == "bypass"`; `default` leaves the provider's normal approval flow untouched (and, for codex, leaves the operator's configured approval policy in place). Switching providers requires **zero** code changes on your side: the operator patches `default_provider_id`, and the next session renders the same intent through the new CLI's surfaces.
+
+With `default` or `auto`, a session can stop on a tool-approval prompt that nobody at your end can answer. When opendray sees one on the session's screen it publishes `session.attention` and sends an **Approval needed** card to the operator's channels. This is the one notification opendray mirrors for integration sessions.
 
 Grok specifics: MCP servers merge into the project-scoped `<cwd>/.grok/config.toml` (only opendray-managed entries are touched; the operator's global `~/.grok/config.toml` is never modified). Your `system_prompt` is delivered through grok's `--rules` flag; grok accepts that flag at most once per invocation, so opendray coalesces every system-prompt fragment for the spawn into a single `--rules` value. Grok has no unattended-permissions CLI flag, so `permission_mode: bypass` adds no flag on grok spawns; use the provider's own `bypassPermissions` setting if you need unattended runs there.
 

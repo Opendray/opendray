@@ -174,13 +174,13 @@ func TestApplyConfigSchema_RealManifests(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	t.Run("claude bypassPermissions+extraArgs", func(t *testing.T) {
+	t.Run("claude permissionMode+extraArgs", func(t *testing.T) {
 		m := manifests["claude"]
 		args, env := applyConfigSchema(m.ConfigSchema, map[string]any{
-			"bypassPermissions": true,
-			"extraArgs":         []any{"--verbose"},
+			"permissionMode": "auto",
+			"extraArgs":      []any{"--verbose"},
 		})
-		want := []string{"--dangerously-skip-permissions", "--verbose"}
+		want := []string{"--permission-mode", "auto", "--verbose"}
 		if !reflect.DeepEqual(args, want) {
 			t.Errorf("args: got %#v, want %#v", args, want)
 		}
@@ -252,13 +252,15 @@ func TestApplyConfigSchema_RealManifests(t *testing.T) {
 		// arrive as float64, arrays as []any, bools as bool. This guards
 		// against regressions in stringifyArgs / stringifyScalar should
 		// the store layer change its decoder.
+		// A config saved before permissionMode existed carries the
+		// retired bypassPermissions boolean; Resolve migrates it first.
 		raw := `{"bypassPermissions": true, "extraArgs": ["--a", "--b"]}`
 		var cfg map[string]any
 		if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
 			t.Fatal(err)
 		}
-		args, _ := applyConfigSchema(manifests["claude"].ConfigSchema, cfg)
-		want := []string{"--dangerously-skip-permissions", "--a", "--b"}
+		args, _ := applyConfigSchema(manifests["claude"].ConfigSchema, migrateClaudePermissionConfig(cfg))
+		want := []string{"--permission-mode", "bypassPermissions", "--a", "--b"}
 		if !reflect.DeepEqual(args, want) {
 			t.Errorf("args: got %#v, want %#v", args, want)
 		}

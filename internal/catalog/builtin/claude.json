@@ -49,15 +49,22 @@
       "dependsVal": "custom"
     },
     {
-      "key": "bypassPermissions",
-      "label": "Bypass Permissions",
-      "label_zh": "跳过权限检查",
-      "type": "boolean",
+      "key": "permissionMode",
+      "label": "Permission Mode",
+      "label_zh": "权限模式",
+      "type": "select",
       "group": "runtime",
-      "default": false,
-      "cliFlag": "--dangerously-skip-permissions",
-      "description": "Skip all permission prompts — full autonomous mode",
-      "description_zh": "跳过所有权限提示 —— 完全自主模式"
+      "options": [
+        "auto",
+        "manual",
+        "acceptEdits",
+        "bypassPermissions"
+      ],
+      "default": "auto",
+      "cliFlag": "--permission-mode",
+      "cliValue": true,
+      "description": "auto = a second Claude approves or blocks each tool call, and asks you after repeated blocks · manual = ask before every action · acceptEdits = auto-approve file edits only · bypassPermissions = no checks at all",
+      "description_zh": "auto = 由第二个 Claude 批准或拦截每次工具调用，多次拦截后询问你 · manual = 每个操作前询问 · acceptEdits = 仅自动批准文件编辑 · bypassPermissions = 完全不检查"
     },
     {
       "key": "maxTurns",

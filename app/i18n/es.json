@@ -215,6 +215,7 @@
         "bypassMuse": "Saltar permisos / YOLO (--yolo)",
         "bypassOnHint": "Esta session se ejecutará con autonomía elevada.",
         "bypassOffHint": "Desactivado. Las confirmaciones y los prompts se comportan con normalidad.",
+        "bypassOffHintClaude": "Desactivado: Claude se ejecuta en modo auto. Un segundo Claude aprueba o bloquea cada llamada a herramientas y recibes una alerta \"Se necesita aprobación\" si tiene que preguntar.",
         "errorPickProvider": "Elige un proveedor.",
         "errorCwdRequired": "cwd es obligatorio.",
         "cancel": "Cancelar",
@@ -1700,8 +1701,17 @@
         "scopesIntro": "Reduce o amplía la superficie de API que autoriza la API key de esta integración. Los tokens activos no se ven afectados: el nuevo conjunto de scopes surte efecto en la siguiente petición.",
         "systemPromptLabel": "Prompt de sistema",
         "systemPromptHint": "Se antepone a cada sesión que crea esta integración. Déjalo en blanco para no usar ninguno.",
-        "bypassPermissionsLabel": "Omitir permisos",
-        "bypassPermissionsHint": "Aprueba automáticamente las llamadas a herramientas: esta integración se ejecuta sin supervisión, sin operador que confirme las solicitudes.",
+        "permissionModeLabel": "Modo de permisos",
+        "permissionMode": {
+          "default": "Predeterminado (aprobaciones normales del proveedor)",
+          "auto": "Auto (decide un segundo Claude)",
+          "bypass": "Omitir (sin comprobaciones)"
+        },
+        "permissionModeHint": {
+          "default": "Las sesiones usan el flujo de aprobación normal del proveedor. Una solicitud de aprobación envía una alerta \"Se necesita aprobación\" a tus canales.",
+          "auto": "Las sesiones de Claude se ejecutan en modo auto: un segundo Claude aprueba o bloquea cada llamada a herramientas y solo pregunta tras varios bloqueos, lo que envía una alerta \"Se necesita aprobación\". Otros proveedores usan su flujo normal.",
+          "bypass": "Se aprueban todas las llamadas a herramientas sin comprobaciones. Úsalo solo para sesiones desatendidas de plena confianza."
+        },
         "mcpServersLabel": "Servidores MCP",
         "mcpServersHint": "Array JSON de objetos de servidor MCP — cada uno con name, command, args, env (o url/headers para sse/http). Array vacío = ninguno.",
         "mcpServersInvalid": "Los servidores MCP deben ser un array JSON válido.",

@@ -218,6 +218,7 @@
         "bypassMuse": "Bypass permissions / YOLO (--yolo)",
         "bypassOnHint": "This session will run with elevated autonomy.",
         "bypassOffHint": "Off — confirmations and prompts behave normally.",
+        "bypassOffHintClaude": "Off — Claude runs in auto mode: a second Claude approves or blocks each tool call, and you get an \"Approval needed\" alert if it has to ask.",
         "errorPickProvider": "Pick a provider.",
         "errorCwdRequired": "cwd is required.",
         "cancel": "Cancel",
@@ -1728,8 +1729,17 @@
         "scopesIntro": "Trim or widen the API surface this integration's API key authorises. Live tokens are unaffected — the new scope set takes effect on the next request.",
         "systemPromptLabel": "System prompt",
         "systemPromptHint": "Prepended to every session this integration spawns. Leave blank for none.",
-        "bypassPermissionsLabel": "Bypass permissions",
-        "bypassPermissionsHint": "Auto-approve tool calls — this integration runs unattended, with no operator to confirm prompts.",
+        "permissionModeLabel": "Permission mode",
+        "permissionMode": {
+          "default": "Default (provider's normal approvals)",
+          "auto": "Auto (a second Claude decides)",
+          "bypass": "Bypass (no checks)"
+        },
+        "permissionModeHint": {
+          "default": "Sessions use the provider's normal approval flow. An approval prompt sends an \"Approval needed\" alert to your channels.",
+          "auto": "Claude sessions run in auto mode: a second Claude approves or blocks each tool call and only asks after repeated blocks, which sends an \"Approval needed\" alert. Other providers use their normal flow.",
+          "bypass": "Every tool call is approved with no checks. Use only for unattended sessions you fully trust."
+        },
         "mcpServersLabel": "MCP servers",
         "mcpServersHint": "JSON array of MCP server objects — each with name, command, args, env (or url/headers for sse/http). Empty array = none.",
         "mcpServersInvalid": "MCP servers must be a valid JSON array.",

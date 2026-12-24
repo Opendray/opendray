@@ -215,6 +215,7 @@
         "bypassMuse": "跳过权限 / YOLO（--yolo）",
         "bypassOnHint": "本次会话将以更高的自主权运行。",
         "bypassOffHint": "关闭 — 确认与提示按正常流程处理。",
+        "bypassOffHintClaude": "关闭 — Claude 以自动模式运行：由第二个 Claude 批准或拦截每次工具调用；需要询问时你会收到“需要审批”提醒。",
         "errorPickProvider": "请选择一个 Provider。",
         "errorCwdRequired": "请填写工作目录。",
         "cancel": "取消",
@@ -1697,8 +1698,17 @@
         "scopesIntro": "收窄或放宽此集成 API key 授权的 API 范围。已颁发的 token 不受影响 — 新的 scope 集在下次请求时生效。",
         "systemPromptLabel": "系统提示词",
         "systemPromptHint": "会预置到此集成创建的每个会话前。留空则不使用。",
-        "bypassPermissionsLabel": "跳过权限确认",
-        "bypassPermissionsHint": "自动批准工具调用 — 此集成无人值守运行，没有操作员确认提示。",
+        "permissionModeLabel": "权限模式",
+        "permissionMode": {
+          "default": "默认（提供方的常规审批）",
+          "auto": "自动（由第二个 Claude 决定）",
+          "bypass": "跳过（不做任何检查）"
+        },
+        "permissionModeHint": {
+          "default": "会话使用提供方的常规审批流程。出现审批提示时会向你的频道发送“需要审批”提醒。",
+          "auto": "Claude 会话以自动模式运行：由第二个 Claude 批准或拦截每次工具调用，仅在多次拦截后才询问，并发送“需要审批”提醒。其他提供方使用常规流程。",
+          "bypass": "所有工具调用均不经检查直接批准。仅用于完全可信的无人值守会话。"
+        },
         "mcpServersLabel": "MCP 服务器",
         "mcpServersHint": "MCP 服务器对象的 JSON 数组 —— 每项含 name、command、args、env(sse/http 用 url/headers)。空数组 = 无。",
         "mcpServersInvalid": "MCP 服务器必须是合法的 JSON 数组。",
