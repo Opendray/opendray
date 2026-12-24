@@ -466,6 +466,15 @@ class _SessionTerminalViewState extends ConsumerState<SessionTerminalView> {
                   controller: _controller,
                   autofocus: true,
                   backgroundOpacity: 1,
+                  // xterm.dart defaults to TextInputType.emailAddress to damp
+                  // soft-keyboard autocorrect, but iOS treats email fields as
+                  // ASCII-capable and refuses CJK composition entirely: pinyin
+                  // letters commit raw with no candidate bar. Android IMEs
+                  // (Gboard) ignore the hint and compose fine, so only iOS
+                  // needs the plain text type.
+                  keyboardType: defaultTargetPlatform == TargetPlatform.iOS
+                      ? TextInputType.text
+                      : TextInputType.emailAddress,
                   // A swipe in the alternate buffer is forwarded to the app
                   // as mouse-wheel input (see TerminalScrollGestureHandler);
                   // never fall back to arrow keys, which a phone TUI reads
