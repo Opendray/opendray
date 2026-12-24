@@ -440,7 +440,11 @@ export function SpawnDialog({
                 <span className="block text-muted-foreground mt-0.5 text-[11px]">
                   {bypassEnabled
                     ? t('web.sessions.spawn.bypassOnHint')
-                    : t('web.sessions.spawn.bypassOffHint')}
+                    : t(
+                        providerId === 'claude'
+                          ? 'web.sessions.spawn.bypassOffHintClaude'
+                          : 'web.sessions.spawn.bypassOffHint',
+                      )}
                 </span>
               </span>
             </label>

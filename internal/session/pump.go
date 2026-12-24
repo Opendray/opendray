@@ -107,10 +107,32 @@ func (m *Manager) idleWatcher(rs *runningSession) {
 			if snippet := m.recentResponseSnippet(rs); snippet != "" {
 				data["recent_output"] = snippet
 			}
+			// A quiet PTY can also mean the CLI is waiting on a
+			// tool-approval prompt. Flag it so the hub sends an
+			// "approval needed" alert instead of a plain idle card,
+			// and to operator channels even for integration sessions.
+			var prompt string
+			if rs.vt != nil {
+				if waiting, block := permissionPromptOnScreen(ScreenSnapshot(rs.vt)); waiting {
+					data["needs_attention"] = true
+					prompt = block
+				}
+			}
 			m.bus.Publish(eventbus.Event{
 				Topic: "session.idle",
 				Data:  data,
 			})
+			if prompt != "" {
+				m.bus.Publish(eventbus.Event{
+					Topic: "session.attention",
+					Data: map[string]any{
+						"session_id": rs.sess.ID,
+						"origin":     string(rs.sess.Origin),
+						"reason":     "permission_prompt",
+						"prompt":     prompt,
+					},
+				})
+			}
 		}
 	}
 }

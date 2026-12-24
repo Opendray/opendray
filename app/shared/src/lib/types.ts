@@ -373,6 +373,13 @@ export type IntegrationHealth =
   | 'degraded'
   | 'unhealthy'
 
+/** Tool-approval policy for sessions an integration creates:
+    'default' = the provider's normal approval flow; 'auto' = Claude Code
+    auto mode (a second Claude approves or blocks each tool call and asks
+    the operator after repeated blocks; other providers treat it as
+    'default'); 'bypass' = auto-approve every tool call (unattended). */
+export type PermissionMode = 'default' | 'auto' | 'bypass'
+
 export interface Integration {
   id: string
   name: string
@@ -399,10 +406,8 @@ export interface Integration {
   mcp_servers?: McpServerSpec[]
   /** System prompt prepended to sessions this integration creates. */
   system_prompt?: string
-  /** Permission mode for sessions this integration creates:
-      'default' = the provider's normal approval flow; 'bypass' =
-      auto-approve every tool call (unattended, no operator to confirm). */
-  permission_mode?: 'default' | 'bypass'
+  /** Permission mode for sessions this integration creates. */
+  permission_mode?: PermissionMode
   /** Reserved forward-compat slot for a future named, reusable Agent
       entity. Not used at runtime yet. */
   agent_id?: string

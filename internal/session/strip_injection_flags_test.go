@@ -29,6 +29,11 @@ func TestStripInjectionFlags(t *testing.T) {
 			[]string{"keep"},
 		},
 		{
+			"claude --permission-mode dropped: the integration profile owns it",
+			[]string{"--permission-mode", "bypassPermissions", "--model", "opus"},
+			[]string{"--model", "opus"},
+		},
+		{
 			"value flag immediately followed by another flag does not eat the flag",
 			[]string{"--mcp-config", "--model", "opus"},
 			[]string{"--model", "opus"},

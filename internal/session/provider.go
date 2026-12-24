@@ -538,7 +538,7 @@ func PermissionModeFromContext(ctx context.Context) string {
 type IntegrationSpawnProfile struct {
 	MCPServersJSON string // raw mcp_servers JSON array
 	SystemPrompt   string
-	PermissionMode string // "default" | "bypass"
+	PermissionMode string // "default" | "auto" | "bypass"
 }
 
 // IntegrationSpawnProfiles resolves an integration's spawn profile.

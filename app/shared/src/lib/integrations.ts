@@ -2,6 +2,7 @@ import { api } from './api'
 import type {
   Integration,
   McpServerSpec,
+  PermissionMode,
   RegisterIntegrationRequest,
   RegisterIntegrationResult,
 } from './types'
@@ -45,7 +46,7 @@ export async function updateIntegration(
     default_claude_account_id?: string
     mcp_servers?: McpServerSpec[]
     system_prompt?: string
-    permission_mode?: 'default' | 'bypass'
+    permission_mode?: PermissionMode
     agent_id?: string
   },
 ): Promise<Integration> {

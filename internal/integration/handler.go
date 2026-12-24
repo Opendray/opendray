@@ -116,7 +116,7 @@ func (h *Handlers) update(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.PermissionMode != nil && *req.PermissionMode != "" && !ValidPermissionMode(*req.PermissionMode) {
 		writeError(w, http.StatusBadRequest,
-			fmt.Errorf("permission_mode must be default|bypass, got %q", *req.PermissionMode))
+			fmt.Errorf("permission_mode must be default|auto|bypass, got %q", *req.PermissionMode))
 		return
 	}
 	if req.MCPServers != nil {

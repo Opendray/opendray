@@ -15,10 +15,16 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { updateIntegration } from '@/lib/integrations'
-import type { Integration, McpServerSpec } from '@/lib/types'
+import type { Integration, McpServerSpec, PermissionMode } from '@/lib/types'
 
 import { ScopePicker } from './ScopePicker'
 import { DefaultAgentFields, type DefaultAgentValue } from './DefaultAgentFields'
@@ -50,7 +56,7 @@ export function EditIntegrationDialog({
     claudeAccountId: '',
   })
   const [systemPrompt, setSystemPrompt] = useState('')
-  const [bypassPermissions, setBypassPermissions] = useState(false)
+  const [permissionMode, setPermissionMode] = useState<PermissionMode>('default')
   const [mcpServersText, setMcpServersText] = useState('')
   const [mcpError, setMcpError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -68,7 +74,7 @@ export function EditIntegrationDialog({
       claudeAccountId: integration.default_claude_account_id ?? '',
     })
     setSystemPrompt(integration.system_prompt ?? '')
-    setBypassPermissions(integration.permission_mode === 'bypass')
+    setPermissionMode(integration.permission_mode ?? 'default')
     setMcpServersText(JSON.stringify(integration.mcp_servers ?? [], null, 2))
     setMcpError(null)
     setError(null)
@@ -145,8 +151,8 @@ export function EditIntegrationDialog({
     if (systemPrompt !== (integration.system_prompt ?? '')) {
       patch.system_prompt = systemPrompt
     }
-    if (bypassPermissions !== (integration.permission_mode === 'bypass')) {
-      patch.permission_mode = bypassPermissions ? 'bypass' : 'default'
+    if (permissionMode !== (integration.permission_mode ?? 'default')) {
+      patch.permission_mode = permissionMode
     }
     if (
       JSON.stringify(mcpServers) !==
@@ -270,19 +276,27 @@ export function EditIntegrationDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="edit_bypass_permissions">
-              {t('web.integrations.edit_dialog.bypassPermissionsLabel')}
+            <Label htmlFor="edit_permission_mode">
+              {t('web.integrations.edit_dialog.permissionModeLabel')}
             </Label>
-            <div className="flex items-center gap-2">
-              <Switch
-                id="edit_bypass_permissions"
-                checked={bypassPermissions}
-                onCheckedChange={setBypassPermissions}
-              />
-              <span className="text-[11px] text-muted-foreground/80">
-                {t('web.integrations.edit_dialog.bypassPermissionsHint')}
-              </span>
-            </div>
+            <Select
+              value={permissionMode}
+              onValueChange={(v) => setPermissionMode(v as PermissionMode)}
+            >
+              <SelectTrigger id="edit_permission_mode" className="h-9 text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(['default', 'auto', 'bypass'] as const).map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {t(`web.integrations.edit_dialog.permissionMode.${m}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-[11px] text-muted-foreground/80">
+              {t(`web.integrations.edit_dialog.permissionModeHint.${permissionMode}`)}
+            </p>
           </div>
 
           <div className="space-y-1.5">

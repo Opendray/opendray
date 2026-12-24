@@ -2304,6 +2304,7 @@ func (m *Manager) Shutdown(ctx context.Context) error {
 var injectionValueFlags = map[string]bool{
 	"--mcp-config":           true, // claude
 	"--append-system-prompt": true, // claude
+	"--permission-mode":      true, // claude
 	"--rules":                true, // grok
 }
 var injectionBoolFlags = map[string]bool{

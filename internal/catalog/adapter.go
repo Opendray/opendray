@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -433,7 +434,11 @@ func (sp *SessionProvider) Resolve(ctx context.Context, id string) (session.Prov
 	// Translate ConfigSchema → CLI args/env (cliFlag, cliValue, envVar,
 	// extraArgs). Stable iteration order: schema definition order in the
 	// manifest, which keeps spawn args reproducible across restarts.
-	configArgs, configEnv := applyConfigSchema(p.Manifest.ConfigSchema, p.Config)
+	cfg := p.Config
+	if p.Manifest.ID == "claude" {
+		cfg = migrateClaudePermissionConfig(cfg)
+	}
+	configArgs, configEnv := applyConfigSchema(p.Manifest.ConfigSchema, cfg)
 	args = append(args, configArgs...)
 	// Model → e.g. `--model X`. A per-session pin (Session.Model, threaded
 	// via context) wins over the per-provider operator default.
@@ -454,13 +459,17 @@ func (sp *SessionProvider) Resolve(ctx context.Context, id string) (session.Prov
 			args = append(args, "-c", "approval_policy="+tomlString(approval))
 		}
 	}
-	// Integration bypass: append the provider's unattended/auto-approve
-	// flag when the creating integration's spawn profile set
-	// permission_mode=bypass, so its sessions run without a human to
-	// approve tool calls.
-	if session.PermissionModeFromContext(ctx) == "bypass" {
-		args = append(args, bypassArgsFor(p.Manifest.ID)...)
+	// Integration permission mode: the creating integration's spawn
+	// profile owns the session's approval policy. For claude, drop the
+	// provider config's own permission flag first so the CLI never sees
+	// two (claude rejects --permission-mode together with
+	// --dangerously-skip-permissions, and a duplicate --permission-mode).
+	mode := session.PermissionModeFromContext(ctx)
+	if p.Manifest.ID == "claude" && (mode == "bypass" || mode == "auto") {
+		args = stripFlagsWithValues(args, "--permission-mode")
+		args = stripBoolFlags(args, "--dangerously-skip-permissions")
 	}
+	args = append(args, integrationPermissionArgs(p.Manifest.ID, mode)...)
 
 	info := session.ProviderInfo{
 		ID:         p.Manifest.ID,
@@ -1439,11 +1448,14 @@ func ensureCodexScratchTrust(home, cwd string) error {
 // user spawn args) to the set of provider-config flags that conflict
 // with it and must be stripped before exec.
 //
-// Currently only codex needs this: its clap ArgGroup makes
+// codex: its clap ArgGroup makes
 // --dangerously-bypass-approvals-and-sandbox mutually exclusive with
 // --ask-for-approval (-a) and --sandbox (-s). Without this stripping
 // step the spawn fails because the saved provider config keeps emitting
 // the default approval/sandbox flags.
+//
+// claude: --permission-mode and --dangerously-skip-permissions set the
+// same thing, so a user-supplied one replaces the provider config's.
 func providerConflicts(providerID string) map[string][]string {
 	switch providerID {
 	case "codex":
@@ -1452,6 +1464,13 @@ func providerConflicts(providerID string) map[string][]string {
 				"--ask-for-approval", "-a",
 				"--sandbox", "-s",
 			},
+		}
+	case "claude":
+		// Claude's permission flags are one setting: a user-supplied
+		// mode replaces the provider config's, whichever form each uses.
+		return map[string][]string{
+			"--permission-mode":              {"--dangerously-skip-permissions"},
+			"--dangerously-skip-permissions": {"--permission-mode"},
 		}
 	default:
 		return nil
@@ -1839,6 +1858,53 @@ func bypassArgsFor(providerID string) []string {
 		return []string{"--yolo"}
 	}
 	return nil
+}
+
+// integrationPermissionArgs maps an integration's permission_mode to the
+// provider's CLI flags. "bypass" is the unattended skip-everything flag.
+// "auto" is Claude Code's auto mode (a classifier approves or blocks each
+// tool call); providers without an equivalent get no flag, which leaves
+// their normal approval flow in place. "default" adds nothing.
+func integrationPermissionArgs(providerID, mode string) []string {
+	switch mode {
+	case "bypass":
+		return bypassArgsFor(providerID)
+	case "auto":
+		if providerID == "claude" {
+			return []string{"--permission-mode", "auto"}
+		}
+	}
+	return nil
+}
+
+// migrateClaudePermissionConfig carries the retired bypassPermissions
+// boolean forward: a saved config with bypassPermissions=true and no
+// permissionMode keeps running in bypass mode. Returns cfg unchanged
+// otherwise; never mutates the caller's map.
+func migrateClaudePermissionConfig(cfg map[string]any) map[string]any {
+	if _, set := cfg["permissionMode"]; set {
+		return cfg
+	}
+	if b, _ := cfg["bypassPermissions"].(bool); !b {
+		return cfg
+	}
+	out := make(map[string]any, len(cfg)+1)
+	for k, v := range cfg {
+		out[k] = v
+	}
+	out["permissionMode"] = "bypassPermissions"
+	return out
+}
+
+// stripBoolFlags removes the named value-less flags from args.
+func stripBoolFlags(args []string, flags ...string) []string {
+	out := make([]string, 0, len(args))
+	for _, tok := range args {
+		if !slices.Contains(flags, tok) {
+			out = append(out, tok)
+		}
+	}
+	return out
 }
 
 // stripFlagsWithValues removes the named flags (and a following value

@@ -922,6 +922,13 @@ func sessionIDFromEvent(ev eventbus.Event) string {
 	return ""
 }
 
+// skipForOrigin reports whether dispatch must not mirror ev to operator
+// channels: integration sessions own their delivery, except for
+// session.attention (an approval prompt only the operator can answer).
+func skipForOrigin(ev eventbus.Event) bool {
+	return originFromEvent(ev) == "integration" && ev.Topic != "session.attention"
+}
+
 // originFromEvent pulls the session origin out of an event's data
 // payload (best effort). Empty when the topic doesn't carry one
 // (e.g. backup.*), which callers treat as "not an integration".
@@ -942,6 +949,11 @@ func (h *Hub) runOutbound(ctx context.Context) {
 	defer unsubI()
 	chEnded, unsubE := h.bus.Subscribe("session.ended", 64)
 	defer unsubE()
+	// A session waiting on a tool-approval prompt (see
+	// session.permissionPromptOnScreen). Delivered to operator channels
+	// for every origin: nobody else can answer the prompt.
+	chAttention, unsubA := h.bus.Subscribe("session.attention", 64)
+	defer unsubA()
 	// PR check-completion events come from internal/prwatcher. They
 	// don't carry a session_id (the trigger is a repo's CI suite,
 	// not a session lifecycle), so suppressByPolicy keys on the PR
@@ -990,6 +1002,11 @@ func (h *Hub) runOutbound(ctx context.Context) {
 				return
 			}
 			h.cancelReplyWait(ctx, sessionIDFromEvent(ev))
+			h.dispatch(ctx, ev)
+		case ev, ok := <-chAttention:
+			if !ok {
+				return
+			}
 			h.dispatch(ctx, ev)
 		case ev, ok := <-chPRChecks:
 			if !ok {
@@ -1044,7 +1061,11 @@ func (h *Hub) dispatch(ctx context.Context, ev eventbus.Event) {
 	// Non-session events (backup.* etc.) carry no origin and fall through.
 	// Literal "integration" mirrors session.OriginIntegration; kept inline
 	// to avoid a channel→session import just for one constant.
-	if originFromEvent(ev) == "integration" {
+	//
+	// Exception: session.attention. A session stalled on an approval
+	// prompt has no one else to answer it, so the operator is told
+	// whatever the origin.
+	if skipForOrigin(ev) {
 		return
 	}
 
@@ -1070,6 +1091,10 @@ func (h *Hub) dispatch(ctx context.Context, ev eventbus.Event) {
 	// need to show it twice.
 	if ev.Topic == "session.idle" {
 		if data, ok := ev.Data.(map[string]any); ok {
+			// The session.attention card that follows covers it.
+			if waiting, _ := data["needs_attention"].(bool); waiting {
+				return
+			}
 			if out, _ := data["recent_output"].(string); h.alreadyDelivered(sessionID, strings.TrimSpace(out)) {
 				return
 			}
@@ -1591,6 +1616,27 @@ func buildNotificationCard(ev eventbus.Event, snip snippetPrefs) *Card {
 				// running one; Mute silences the channel.
 				CardActions{Buttons: [][]ButtonOption{{
 					{Text: "Resume", Value: "cmd:/resume " + sid, Style: "primary"},
+					{Text: "End", Value: "cmd:/end " + sid, Style: "danger"},
+					{Text: "Mute", Value: "cmd:/notify off"},
+				}}},
+			},
+		}
+	case "session.attention":
+		body := fmt.Sprintf("Session %s is waiting for a permission decision.", sid)
+		if snip.Include {
+			prompt, _ := data["prompt"].(string)
+			if snip.MaxChars > 0 {
+				prompt = trimForCardN(prompt, snip.MaxChars)
+			}
+			if prompt = strings.TrimSpace(prompt); prompt != "" {
+				body += "\n\n" + prompt
+			}
+		}
+		return &Card{
+			Header: &CardHeader{Title: "Approval needed", Color: "red"},
+			Elements: []CardElement{
+				CardMarkdown{Content: body},
+				CardActions{Buttons: [][]ButtonOption{{
 					{Text: "End", Value: "cmd:/end " + sid, Style: "danger"},
 					{Text: "Mute", Value: "cmd:/notify off"},
 				}}},
