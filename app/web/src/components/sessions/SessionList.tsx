@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { listSessions, removeSession, stopSession } from '@/lib/sessions'
+import { APIError } from '@/lib/api'
 import { listClaudeAccounts } from '@/lib/claudeAccounts'
 import { isTerminalSessionState, type Session } from '@/lib/types'
 import { useSessionTabs } from '@/stores/sessionTabs'
@@ -196,9 +197,68 @@ export function SessionList({ onSpawn, onOpen, fullWidth }: SessionListProps) {
     if (failed > 0) toast.error(t('web.sessions.list.bulkFailedToast', { count: failed }))
   }
 
-  const settle = async (ids: string[], op: (id: string) => Promise<unknown>) => {
+  // Runs op over ids concurrently; returns the ids whose op rejected.
+  const settle = async (
+    ids: string[],
+    op: (id: string) => Promise<unknown>,
+  ): Promise<string[]> => {
     const results = await Promise.allSettled(ids.map((id) => op(id)))
-    return results.filter((r) => r.status === 'rejected').length
+    return ids.filter((_, i) => results[i].status === 'rejected')
+  }
+
+  // A 404 means another client already deleted the row — the desired
+  // end state is reached, so it counts as success, not failure.
+  const removeIdempotent = async (id: string) => {
+    try {
+      await removeSession(id)
+    } catch (err) {
+      if (!(err instanceof APIError && err.status === 404)) throw err
+    }
+  }
+
+  // Deletes a set of sessions children-first, then parents, skipping
+  // any parent whose selected child failed to delete (deleting it
+  // anyway would leave the surviving child's parent_session_id
+  // dangling). Tabs are closed only for sessions that were actually
+  // removed. Returns the ids that were NOT removed. Shared by the
+  // bulk-selection Delete and the "clear all ended" header action.
+  const deleteInOrder = async (targets: Session[]): Promise<string[]> => {
+    const kids = targets.filter((s) => s.parent_session_id)
+    const parents = targets.filter((s) => !s.parent_session_id)
+    const failedKids = await settle(
+      kids.map((s) => s.id),
+      removeIdempotent,
+    )
+    const failedKidSet = new Set(failedKids)
+    const blockedParentIds = new Set(
+      kids
+        .filter((k) => failedKidSet.has(k.id))
+        .map((k) => k.parent_session_id as string),
+    )
+    const failedParents = await settle(
+      parents.filter((p) => !blockedParentIds.has(p.id)).map((s) => s.id),
+      removeIdempotent,
+    )
+    const failed = new Set([
+      ...failedKids,
+      ...failedParents,
+      ...parents.filter((p) => blockedParentIds.has(p.id)).map((p) => p.id),
+    ])
+    for (const s of targets) {
+      if (!failed.has(s.id)) closeTab(s.id)
+    }
+    return [...failed]
+  }
+
+  // After a batch: a fully successful one leaves select mode; a
+  // partial failure keeps it open with exactly the failed ids still
+  // selected, so the operator can retry without re-finding them.
+  const finishBatch = (failedIds: string[]) => {
+    if (failedIds.length === 0) {
+      exitSelect()
+    } else {
+      setSelected(new Set(failedIds))
+    }
   }
 
   const handleBulkStop = async () => {
@@ -210,8 +270,12 @@ export function SessionList({ onSpawn, onOpen, fullWidth }: SessionListProps) {
     setBulkBusy(true)
     try {
       const failed = await settle(ids, stopSession)
-      reportBatch(ids.length - failed, failed, 'web.sessions.list.bulkStoppedToast')
-      exitSelect()
+      reportBatch(
+        ids.length - failed.length,
+        failed.length,
+        'web.sessions.list.bulkStoppedToast',
+      )
+      finishBatch(failed)
     } finally {
       setBulkBusy(false)
       qc.invalidateQueries({ queryKey: ['sessions'] })
@@ -237,20 +301,13 @@ export function SessionList({ onSpawn, onOpen, fullWidth }: SessionListProps) {
     }
     setBulkBusy(true)
     try {
-      // Children before parents, so parent_session_id FKs never dangle
-      // mid-batch — same ordering the "clear all ended" path uses.
-      const kids = selectedSessions.filter((s) => s.parent_session_id)
-      const parents = selectedSessions.filter((s) => !s.parent_session_id)
-      selectedSessions.forEach((s) => closeTab(s.id))
-      const failed =
-        (await settle(kids.map((s) => s.id), removeSession)) +
-        (await settle(parents.map((s) => s.id), removeSession))
+      const failed = await deleteInOrder(selectedSessions)
       reportBatch(
-        selectedSessions.length - failed,
-        failed,
+        selectedSessions.length - failed.length,
+        failed.length,
         'web.sessions.list.bulkDeletedToast',
       )
-      exitSelect()
+      finishBatch(failed)
     } finally {
       setBulkBusy(false)
       qc.invalidateQueries({ queryKey: ['sessions'] })
@@ -312,7 +369,10 @@ export function SessionList({ onSpawn, onOpen, fullWidth }: SessionListProps) {
           )}
         </div>
         <div className="flex items-center gap-1">
-          {all.length > 0 && (
+          {/* Kept mounted while selectMode is on even if the list goes
+              empty (filter flip, concurrent deletes) — it is the only
+              way out of selection mode. */}
+          {(all.length > 0 || selectMode) && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -427,7 +487,7 @@ export function SessionList({ onSpawn, onOpen, fullWidth }: SessionListProps) {
               {endedCount > 1 && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     if (
                       !confirm(
                         t('web.sessions.list.confirmClearAll', {
@@ -436,15 +496,16 @@ export function SessionList({ onSpawn, onOpen, fullWidth }: SessionListProps) {
                       )
                     )
                       return
-                    // Remove children first to keep parent_session_id
-                    // FK happy, then parents.
                     const endedAll = all.filter((s) =>
                       isTerminalSessionState(s.state),
                     )
-                    const kids = endedAll.filter((s) => s.parent_session_id)
-                    const parents = endedAll.filter((s) => !s.parent_session_id)
-                    kids.forEach((s) => remove.mutate(s))
-                    parents.forEach((s) => remove.mutate(s))
+                    const failed = await deleteInOrder(endedAll)
+                    reportBatch(
+                      endedAll.length - failed.length,
+                      failed.length,
+                      'web.sessions.list.bulkDeletedToast',
+                    )
+                    qc.invalidateQueries({ queryKey: ['sessions'] })
                   }}
                   className="text-[10px] text-muted-foreground/70 hover:text-destructive transition-colors"
                 >

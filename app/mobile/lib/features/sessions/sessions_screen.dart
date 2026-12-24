@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:opendray/core/api/api_exception.dart';
 import 'package:opendray/core/api/models.dart';
 import 'package:opendray/core/api/sessions_api.dart';
 import 'package:opendray/core/i18n/strings.g.dart';
@@ -69,21 +70,48 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
 
   // The gateway has no bulk endpoint; both actions fan out the
   // existing per-session calls concurrently and report one summary
-  // snack bar — same shape as the web list's bulk bar.
-  Future<int> _fanOut(
+  // snack bar — same shape as the web list's bulk bar. Returns the
+  // ids whose call failed.
+  Future<List<String>> _fanOut(
     List<SessionSummary> targets,
     Future<void> Function(SessionsApi api, String id) op,
   ) async {
     final api = ref.read(sessionsApiProvider);
-    var failed = 0;
+    final failed = <String>[];
     await Future.wait(targets.map((s) async {
       try {
         await op(api, s.id);
       } on Object {
-        failed++;
+        failed.add(s.id);
       }
     }));
     return failed;
+  }
+
+  // A 404 means another client already deleted the row — the desired
+  // end state is reached, so it counts as success, not failure.
+  Future<void> _deleteIdempotent(SessionsApi api, String id) async {
+    try {
+      await api.delete(id);
+    } on ApiException catch (e) {
+      if (e.statusCode != 404) rethrow;
+    }
+  }
+
+  // After a batch: full success leaves selection mode; a partial
+  // failure keeps it open with exactly the failed ids still selected,
+  // so the operator can retry without re-finding them.
+  void _finishBatch(List<String> failedIds) {
+    if (failedIds.isEmpty) {
+      _exitSelection();
+    } else {
+      setState(() {
+        _selected
+          ..clear()
+          ..addAll(failedIds);
+      });
+    }
+    ref.invalidate(sessionsListProvider);
   }
 
   void _showBulkResult(int ok, int failed, String Function(int n) okMsg) {
@@ -142,12 +170,11 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     if (!mounted) return;
     setState(() => _bulkBusy = false);
     _showBulkResult(
-      live.length - failed,
-      failed,
+      live.length - failed.length,
+      failed.length,
       (n) => t.sessions.multiSelect.doneStopped(n: n),
     );
-    _exitSelection();
-    ref.invalidate(sessionsListProvider);
+    _finishBatch(failed);
   }
 
   Future<void> _bulkDelete(List<SessionSummary> selected) async {
@@ -163,23 +190,36 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     );
     if (!ok || !mounted) return;
     setState(() => _bulkBusy = true);
-    // Children before parents so parent_session_id FKs never dangle
-    // mid-batch — mirrors the web list's ordering.
+    // Children before parents, and a parent whose selected child
+    // failed to delete is skipped (deleting it anyway would leave the
+    // surviving child's parent_session_id dangling) — mirrors the web
+    // list's ordering.
     final kids =
         selected.where((s) => (s.parentSessionId ?? '').isNotEmpty).toList();
     final parents =
         selected.where((s) => (s.parentSessionId ?? '').isEmpty).toList();
-    var failed = await _fanOut(kids, (api, id) => api.delete(id));
-    failed += await _fanOut(parents, (api, id) => api.delete(id));
+    final failedKids = await _fanOut(kids, _deleteIdempotent);
+    final blockedParentIds = kids
+        .where((k) => failedKids.contains(k.id))
+        .map((k) => k.parentSessionId)
+        .toSet();
+    final failedParents = await _fanOut(
+      parents.where((p) => !blockedParentIds.contains(p.id)).toList(),
+      _deleteIdempotent,
+    );
+    final failed = [
+      ...failedKids,
+      ...failedParents,
+      ...parents.where((p) => blockedParentIds.contains(p.id)).map((p) => p.id),
+    ];
     if (!mounted) return;
     setState(() => _bulkBusy = false);
     _showBulkResult(
-      selected.length - failed,
-      failed,
+      selected.length - failed.length,
+      failed.length,
       (n) => t.sessions.multiSelect.doneDeleted(n: n),
     );
-    _exitSelection();
-    ref.invalidate(sessionsListProvider);
+    _finishBatch(failed);
   }
 
   @override
@@ -220,7 +260,12 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                   onPressed: visibleAll.isEmpty
                       ? null
                       : () => setState(() {
-                            if (_selected.length == visibleAll.length) {
+                            // Compare the VISIBLE intersection, not the
+                            // raw id set — _selected can hold stale ids
+                            // of rows hidden by a filter change or
+                            // removed by a refresh.
+                            if (selectedSessions.length ==
+                                visibleAll.length) {
                               _selected.clear();
                             } else {
                               _selected
