@@ -10,6 +10,26 @@ for the full rationale and what triggers a major bump.
 
 ## [Unreleased]
 
+## [v2.20.0], 2026-12-20
+
+### Added
+
+- Meta Muse Code CLI is a new provider. Muse sessions get the same
+  MCP servers, skills, memory guidance and ambient memory as the other
+  CLIs, can be picked in round tables, Cortex curation and the memory
+  worker, and resume their conversation after a restart. Sign in once
+  on the host with `muse login`. Keep `META_API_KEY` unset so the
+  subscription sign-in is used instead of API billing. MCP servers
+  load only after the work directory is trusted in Muse, and inside an
+  LXC container shell commands need Disable Sandbox. The mobile app
+  does not list Muse yet. (#587)
+
+### Fixed
+
+- On iOS Safari, punctuation and spaces typed with a Chinese IME
+  reach the terminal again. xterm dropped them, so punctuation could
+  only be typed on the English keyboard. (#584)
+
 ## [v2.19.0], 2026-11-19
 
 ### Added

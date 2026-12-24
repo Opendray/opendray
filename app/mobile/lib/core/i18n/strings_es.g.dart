@@ -429,6 +429,7 @@ class _TranslationsMemoryWorkersEs extends TranslationsMemoryWorkersEn {
 	@override String get cliCodex => 'Codex (codex exec)';
 	@override String get cliAntigravity => 'Antigravity (agy --print)';
 	@override String get cliGrok => 'Grok (grok)';
+	@override String get cliMuse => 'Muse Code (muse)';
 	@override String get cliOpencode => 'OpenCode (opencode run)';
 	@override String get modelLabel => 'Modelo';
 	@override String get modelCliDefault => 'Predeterminado del CLI (último)';
@@ -1378,6 +1379,7 @@ class _TranslationsWebMemoryWorkersEs extends TranslationsWebMemoryWorkersEn {
 	@override String get cliCodex => 'Codex (codex exec)';
 	@override String get cliAntigravity => 'Antigravity (agy --print)';
 	@override String get cliGrok => 'Grok (grok)';
+	@override String get cliMuse => 'Muse Code (muse)';
 	@override String get cliOpencode => 'OpenCode (opencode run)';
 	@override String infraGateOff({required Object label}) => 'El enrutado de ${label} está guardado, pero su puerta de función está APAGADA en Server Settings — no se ejecutará nada hasta que la actives allí.';
 	@override String get infraGateOpen => 'Activarla';
@@ -3589,6 +3591,7 @@ class _TranslationsWebSessionsSpawnEs extends TranslationsWebSessionsSpawnEn {
 	@override String get bypassAntigravity => 'Omitir permisos / YOLO (--dangerously-skip-permissions)';
 	@override String get bypassOpencode => 'Omitir permisos (--dangerously-skip-permissions)';
 	@override String get bypassGrok => 'Saltar permisos / YOLO (--always-approve)';
+	@override String get bypassMuse => 'Saltar permisos / YOLO (--yolo)';
 	@override String get bypassOnHint => 'Esta session se ejecutará con autonomía elevada.';
 	@override String get bypassOffHint => 'Desactivado. Las confirmaciones y los prompts se comportan con normalidad.';
 	@override String get errorPickProvider => 'Elige un proveedor.';
@@ -7637,6 +7640,11 @@ class _TranslationsChannelsKindsFeishuEs extends TranslationsChannelsKindsFeishu
 	@override String get appSecretPlaceholder => 'Secret de la credencial de la aplicación';
 	@override String get verificationTokenLabel => 'Token de verificación';
 	@override String get verificationTokenHint => 'De Event Subscriptions → Verification Token. Cuando se establece, opendray rechaza los webhooks con un token diferente.';
+	@override String get encryptKeyLabel => 'Clave de cifrado';
+	@override String get encryptKeyHint => 'Obligatoria cuando Events and callbacks → Encryption Strategy tiene una Encrypt Key. opendray descifra con ella los eventos AES-256-CBC.';
+	@override String get apiBaseLabel => 'API base';
+	@override String get apiBasePlaceholder => 'https://open.larksuite.com';
+	@override String get apiBaseHint => 'Lark International: https://open.larksuite.com · Feishu China: dejar en blanco (por defecto https://open.feishu.cn).';
 	@override String get chatIdLabel => 'Chat ID por defecto (oc_…)';
 	@override String get chatIdPlaceholder => 'oc_xxxxxxxxxx (opcional)';
 }
@@ -10524,6 +10532,7 @@ extension on TranslationsEs {
 			'web.sessions.spawn.bypassAntigravity' => 'Omitir permisos / YOLO (--dangerously-skip-permissions)',
 			'web.sessions.spawn.bypassOpencode' => 'Omitir permisos (--dangerously-skip-permissions)',
 			'web.sessions.spawn.bypassGrok' => 'Saltar permisos / YOLO (--always-approve)',
+			'web.sessions.spawn.bypassMuse' => 'Saltar permisos / YOLO (--yolo)',
 			'web.sessions.spawn.bypassOnHint' => 'Esta session se ejecutará con autonomía elevada.',
 			'web.sessions.spawn.bypassOffHint' => 'Desactivado. Las confirmaciones y los prompts se comportan con normalidad.',
 			'web.sessions.spawn.errorPickProvider' => 'Elige un proveedor.',
@@ -10861,9 +10870,9 @@ extension on TranslationsEs {
 			'web.memoryWorkers.testOkToast' => ({required Object label, required Object ms}) => '${label} OK. ${ms}ms',
 			'web.memoryWorkers.testFailedToast' => ({required Object label}) => '${label} falló',
 			'web.memoryWorkers.testCallFailedToast' => 'La llamada de prueba falló',
-			'web.memoryWorkers.unknownError' => 'error desconocido',
 			_ => null,
 		} ?? switch (path) {
+			'web.memoryWorkers.unknownError' => 'error desconocido',
 			'web.memoryWorkers.tasks.gatekeeper.label' => 'Gatekeeper',
 			'web.memoryWorkers.tasks.gatekeeper.description' => 'Filtro previo a la escritura en cada memory_store. Alta frecuencia (objetivo <500ms), solo-summarizer.',
 			'web.memoryWorkers.tasks.gatekeeper.modelAdvice' => 'Juicio sí/no de alta frecuencia — un modelo ligero (haiku / flash-lite / codex-mini / local) basta.',
@@ -10900,6 +10909,7 @@ extension on TranslationsEs {
 			'web.memoryWorkers.cliCodex' => 'Codex (codex exec)',
 			'web.memoryWorkers.cliAntigravity' => 'Antigravity (agy --print)',
 			'web.memoryWorkers.cliGrok' => 'Grok (grok)',
+			'web.memoryWorkers.cliMuse' => 'Muse Code (muse)',
 			'web.memoryWorkers.cliOpencode' => 'OpenCode (opencode run)',
 			'web.memoryWorkers.infraGateOff' => ({required Object label}) => 'El enrutado de ${label} está guardado, pero su puerta de función está APAGADA en Server Settings — no se ejecutará nada hasta que la actives allí.',
 			'web.memoryWorkers.infraGateOpen' => 'Activarla',
@@ -11374,10 +11384,10 @@ extension on TranslationsEs {
 			'web.notes.doc.renamePrompt' => 'Nueva ruta para este documento (las carpetas se crean solas):',
 			'web.notes.doc.renamed' => ({required Object count}) => 'Renombrado. ${count} enlace(s) actualizados.',
 			'web.notes.doc.renamedWithWarning' => 'Renombrado, pero no se actualizaron todos los enlaces',
-			'web.notes.doc.renameFailed' => 'No se pudo renombrar',
-			'web.notes.doc.delete' => 'Eliminar',
 			_ => null,
 		} ?? switch (path) {
+			'web.notes.doc.renameFailed' => 'No se pudo renombrar',
+			'web.notes.doc.delete' => 'Eliminar',
 			'web.notes.doc.deleteConfirm' => ({required Object path}) => '¿Eliminar ${path}? Esto no se puede deshacer desde aquí.',
 			'web.notes.doc.deleted' => 'Documento eliminado',
 			'web.notes.doc.deleteFailed' => 'No se pudo eliminar',
@@ -11888,10 +11898,10 @@ extension on TranslationsEs {
 			'web.plugins.skills.editor.createTitle' => 'Nueva habilidad',
 			'web.plugins.skills.editor.customizeTitle' => ({required Object id}) => 'Personalizar la integrada: ${id}',
 			'web.plugins.skills.editor.editTitle' => ({required Object id}) => 'Editar habilidad: ${id}',
-			'web.plugins.skills.editor.customizeDescription' => 'Estás viendo una habilidad integrada incorporada en opendray. Al guardar se creará una anulación del vault con el mismo id, tus ediciones se guardan en ~/.opendray/vault/skills/<id>/SKILL.md y ocultan la integrada hasta que la Restablezcas.',
-			'web.plugins.skills.editor.editDescription' => 'Formato SKILL.md: frontmatter con name + description, luego instrucciones en markdown. La descripción aparece en el índice de Tier 1 del agente.',
 			_ => null,
 		} ?? switch (path) {
+			'web.plugins.skills.editor.customizeDescription' => 'Estás viendo una habilidad integrada incorporada en opendray. Al guardar se creará una anulación del vault con el mismo id, tus ediciones se guardan en ~/.opendray/vault/skills/<id>/SKILL.md y ocultan la integrada hasta que la Restablezcas.',
+			'web.plugins.skills.editor.editDescription' => 'Formato SKILL.md: frontmatter con name + description, luego instrucciones en markdown. La descripción aparece en el índice de Tier 1 del agente.',
 			'web.plugins.skills.editor.idLabel' => 'ID',
 			'web.plugins.skills.editor.idPlaceholder' => 'my-helper',
 			'web.plugins.skills.editor.idHint' => 'Minúsculas / dígitos / guion / guion bajo. Se convierte en el nombre del directorio bajo <1>~/.opendray/vault/skills/&lt;id&gt;/</1>.',
@@ -12402,10 +12412,10 @@ extension on TranslationsEs {
 			'web.serverSettings.memoryInspectorCard.heading' => 'Inspector',
 			'web.serverSettings.memoryInspectorCard.description' => 'Explora, busca y edita las memorias almacenadas en la página dedicada.',
 			'web.serverSettings.memoryInspectorCard.openButton' => 'Abrir Memory →',
-			'web.serverSettings.localOnnxBanner' => 'Requiere que el binario se compile con <1>-tags local_onnx</1>. La compilación estándar devuelve un error de stub claro cuando se selecciona este backend. Consulta el tutorial <3>Memory → ONNX local</3> para los pasos de configuración.',
-			'web.serverSettings.stringList.noneDefault' => '(ninguno, usando los valores por defecto integrados)',
 			_ => null,
 		} ?? switch (path) {
+			'web.serverSettings.localOnnxBanner' => 'Requiere que el binario se compile con <1>-tags local_onnx</1>. La compilación estándar devuelve un error de stub claro cuando se selecciona este backend. Consulta el tutorial <3>Memory → ONNX local</3> para los pasos de configuración.',
+			'web.serverSettings.stringList.noneDefault' => '(ninguno, usando los valores por defecto integrados)',
 			'web.serverSettings.stringList.addPath' => 'Añadir ruta',
 			'web.serverSettings.stringList.removeTitle' => 'Eliminar',
 			'web.serverSettings.httpHelpers.autoDetected' => 'Detectado automáticamente al arrancar',
@@ -12916,10 +12926,10 @@ extension on TranslationsEs {
 			'web.knowledge.distill.viewHint' => 'Clic para ver el procedimiento completo',
 			'web.knowledge.distill.inAgentSkills' => 'en Plugins → Agent Skills',
 			'web.knowledge.distill.agentSkillsHint' => 'El SKILL.md renderizado vive en el vault de skills — míralo o gestiónalo en Plugins → Agent Skills.',
-			'web.knowledge.distill.notInVault' => 'desactivado — SKILL.md retirado del vault',
-			'web.knowledge.distill.compiledBadge' => 'compilado',
 			_ => null,
 		} ?? switch (path) {
+			'web.knowledge.distill.notInVault' => 'desactivado — SKILL.md retirado del vault',
+			'web.knowledge.distill.compiledBadge' => 'compilado',
 			'web.knowledge.distill.compiledHint' => 'Incluye un run.sh ejecutable con paso de validación; al promover también se registra como tarea personalizada',
 			'web.knowledge.distill.recurrence' => ({required Object count}) => 'exitoso ×${count}',
 			'web.knowledge.distill.timeCost' => ({required Object minutes}) => '~${minutes} min manual',
@@ -13430,10 +13440,10 @@ extension on TranslationsEs {
 			'sessions.inspector.cortex.title' => 'Espacio Cortex',
 			'sessions.inspector.cortex.blurb' => 'Objetivo, plan, diario, bandeja y limpieza de memoria de este proyecto — el Cortex mantenido por IA.',
 			'sessions.inspector.cortex.open' => 'Abrir espacio Cortex',
-			'sessions.inspector.shared.refresh' => 'Actualizar',
-			'sessions.inspector.shared.inserted' => ({required Object text}) => 'Insertado: ${text}',
 			_ => null,
 		} ?? switch (path) {
+			'sessions.inspector.shared.refresh' => 'Actualizar',
+			'sessions.inspector.shared.inserted' => ({required Object text}) => 'Insertado: ${text}',
 			'sessions.inspector.shared.insertFailedApi' => ({required Object status, required Object message}) => 'Falló la inserción (${status}): ${message}',
 			'sessions.inspector.shared.insertFailedGeneric' => ({required Object error}) => 'Falló la inserción: ${error}',
 			'sessions.inspector.shared.insertFailedShort' => ({required Object error}) => 'Falló la inserción: ${error}',
@@ -13866,6 +13876,7 @@ extension on TranslationsEs {
 			'memoryWorkers.cliCodex' => 'Codex (codex exec)',
 			'memoryWorkers.cliAntigravity' => 'Antigravity (agy --print)',
 			'memoryWorkers.cliGrok' => 'Grok (grok)',
+			'memoryWorkers.cliMuse' => 'Muse Code (muse)',
 			'memoryWorkers.cliOpencode' => 'OpenCode (opencode run)',
 			'memoryWorkers.modelLabel' => 'Modelo',
 			'memoryWorkers.modelCliDefault' => 'Predeterminado del CLI (último)',
@@ -13943,11 +13954,11 @@ extension on TranslationsEs {
 			'project.health.daysAgo' => ({required Object count}) => 'hace ${count}d',
 			'project.conflicts.subtitle' => 'Contradicciones que el detector diario encontró entre hechos, plan, objetivo y entradas de diario.',
 			'project.conflicts.empty' => 'No hay conflictos pendientes. Pulsa Detectar ahora para un barrido bajo demanda.',
+			_ => null,
+		} ?? switch (path) {
 			'project.conflicts.detectNow' => 'Detectar ahora',
 			'project.conflicts.detected' => ({required Object count}) => '${count} conflicto(s) nuevo(s) encontrado(s)',
 			'project.conflicts.accept' => 'Aceptar',
-			_ => null,
-		} ?? switch (path) {
 			'project.conflicts.dismiss' => 'Descartar',
 			'project.conflicts.deleteFact' => 'Archivar hecho',
 			'project.conflicts.deleteConfirmTitle' => ({required Object side}) => '¿Archivar el hecho ${side}?',
@@ -14393,6 +14404,11 @@ extension on TranslationsEs {
 			'channels.kinds.feishu.appSecretPlaceholder' => 'Secret de la credencial de la aplicación',
 			'channels.kinds.feishu.verificationTokenLabel' => 'Token de verificación',
 			'channels.kinds.feishu.verificationTokenHint' => 'De Event Subscriptions → Verification Token. Cuando se establece, opendray rechaza los webhooks con un token diferente.',
+			'channels.kinds.feishu.encryptKeyLabel' => 'Clave de cifrado',
+			'channels.kinds.feishu.encryptKeyHint' => 'Obligatoria cuando Events and callbacks → Encryption Strategy tiene una Encrypt Key. opendray descifra con ella los eventos AES-256-CBC.',
+			'channels.kinds.feishu.apiBaseLabel' => 'API base',
+			'channels.kinds.feishu.apiBasePlaceholder' => 'https://open.larksuite.com',
+			'channels.kinds.feishu.apiBaseHint' => 'Lark International: https://open.larksuite.com · Feishu China: dejar en blanco (por defecto https://open.feishu.cn).',
 			'channels.kinds.feishu.chatIdLabel' => 'Chat ID por defecto (oc_…)',
 			'channels.kinds.feishu.chatIdPlaceholder' => 'oc_xxxxxxxxxx (opcional)',
 			'channels.kinds.dingtalk.description' => 'Robot de grupo personalizado. Solo saliente. Chat de grupo → Robots → Añadir → Modo de firma → copia el webhook + secret.',
@@ -14452,6 +14468,8 @@ extension on TranslationsEs {
 			'customTasks.deleteFailedApi' => ({required Object error}) => 'Error al eliminar: ${error}',
 			'customTasks.deleteFailedGeneric' => ({required Object error}) => 'Error al eliminar: ${error}',
 			'customTasks.popupEdit' => 'Editar',
+			_ => null,
+		} ?? switch (path) {
 			'customTasks.popupDelete' => 'Eliminar',
 			'customTasks.nameHint' => 'p. ej. backend-tests',
 			'customTasks.commandHint' => '/run pnpm test --filter backend',
@@ -14460,8 +14478,6 @@ extension on TranslationsEs {
 			'customTasks.scopeProject' => 'Proyecto',
 			'customTasks.cwdHint' => '/Users/you/projects/backend',
 			'customTasks.snackCreated' => 'Tarea creada.',
-			_ => null,
-		} ?? switch (path) {
 			'customTasks.snackUpdated' => 'Tarea actualizada.',
 			'customTasks.deleteBody' => 'Quita la tarea del catálogo. Las sessions que ya la insertaron no se ven afectadas.',
 			'customTasks.introBanner' => 'Define tus propios slash commands. Aparecen en el selector de tareas de la session junto a los integrados.',
@@ -14966,6 +14982,8 @@ extension on TranslationsEs {
 			'cortexHub.knowledgeDesc' => 'Experiencia destilada entre proyectos.',
 			'cortexHub.quarantineBadge' => ({required Object count}) => '${count} por revisar',
 			'cortexHub.pendingBadge' => ({required Object count}) => '${count} pendientes',
+			_ => null,
+		} ?? switch (path) {
 			'cortexHub.disabled' => 'desactivado',
 			'cortexHub.inboxTitle' => ({required Object count}) => 'Propuestas pendientes (${count})',
 			'cortexHub.inboxHint' => 'Actualizaciones propuestas por la IA a los informes de proyecto y páginas del KB. Aprobar publica, rechazar descarta.',
@@ -14974,8 +14992,6 @@ extension on TranslationsEs {
 			'cortexHub.hide' => 'Ocultar',
 			'cortexHub.approve' => 'Aprobar',
 			'cortexHub.reject' => 'Rechazar',
-			_ => null,
-		} ?? switch (path) {
 			'cortexHub.approvedToast' => 'Propuesta aprobada',
 			'cortexHub.rejectedToast' => 'Propuesta rechazada',
 			'cortexHub.actionFailed' => ({required Object error}) => 'La acción falló: ${error}',

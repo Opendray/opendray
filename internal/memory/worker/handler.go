@@ -54,7 +54,7 @@ type modelOption struct {
 }
 
 // listModels returns the model options for ?provider_id=claude|codex|
-// antigravity|grok|opencode. It reads the shared providers catalog (the same
+// antigravity|grok|opencode|muse. It reads the shared providers catalog (the same
 // one Round Table uses) so antigravity/opencode are enumerated live from their
 // CLIs and never drift. Local/HTTP providers don't use this — their model list
 // comes live from the endpoint itself (memory probe, /v1/models).
@@ -64,7 +64,7 @@ func (h *Handlers) listModels(w http.ResponseWriter, r *http.Request) {
 	models, ok := catalog[provider]
 	if !ok {
 		writeError(w, http.StatusBadRequest,
-			errors.New("provider_id must be one of claude, codex, antigravity, grok, opencode"))
+			errors.New("provider_id must be one of claude, codex, antigravity, grok, opencode, muse"))
 		return
 	}
 	// The dropdown supplies its own "CLI default" option, so drop the

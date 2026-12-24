@@ -210,6 +210,21 @@ export const KIND_DEFS: KindDef[] = [
         hint: 'From Event Subscriptions → Verification Token. When set, opendray rejects webhooks with a different token.',
       },
       {
+        name: 'encrypt_key',
+        label: 'Encrypt key (optional)',
+        type: 'password',
+        optional: true,
+        hint: 'Required when Events and callbacks → Encryption Strategy has an Encrypt Key. opendray decrypts AES-256-CBC events with it.',
+      },
+      {
+        name: 'api_base',
+        label: 'API base (optional)',
+        type: 'text',
+        optional: true,
+        placeholder: 'https://open.larksuite.com',
+        hint: 'Lark International: https://open.larksuite.com · Feishu China: leave blank (defaults to https://open.feishu.cn).',
+      },
+      {
         name: 'chat_id',
         label: 'Default chat ID (oc_…)',
         type: 'text',

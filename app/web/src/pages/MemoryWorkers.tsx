@@ -815,6 +815,9 @@ function WorkerCard({
                     <SelectItem value="opencode">
                       {t('web.memoryWorkers.cliOpencode')}
                     </SelectItem>
+                    <SelectItem value="muse">
+                      {t('web.memoryWorkers.cliMuse')}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
