@@ -1,13 +1,21 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Loader2, X, CornerDownRight } from 'lucide-react'
+import {
+  Plus,
+  Loader2,
+  X,
+  CornerDownRight,
+  ListChecks,
+  Power,
+  Trash2,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { listSessions, removeSession } from '@/lib/sessions'
+import { listSessions, removeSession, stopSession } from '@/lib/sessions'
 import { listClaudeAccounts } from '@/lib/claudeAccounts'
 import { isTerminalSessionState, type Session } from '@/lib/types'
 import { useSessionTabs } from '@/stores/sessionTabs'
@@ -16,7 +24,7 @@ import { providerIconKey } from '@/lib/providerIcons'
 import { BrandAvatar } from '@/components/BrandAvatar'
 import { providerVisual, cwdTail } from '@/lib/providers'
 import { cn } from '@/lib/utils'
-import { SessionRow } from './SessionRow'
+import { SessionRow, SelectIndicator } from './SessionRow'
 
 interface SessionListProps {
   onSpawn: () => void
@@ -150,6 +158,105 @@ export function SessionList({ onSpawn, onOpen, fullWidth }: SessionListProps) {
     remove.mutate(s)
   }
 
+  // ---- Bulk selection -------------------------------------------------
+  // Selection is a plain id set; rows toggle membership while select
+  // mode is on, and the normal open-on-click behaviour is suspended.
+  // Both batch actions fan out the existing single-session endpoints
+  // concurrently — the gateway has no bulk API and doesn't need one
+  // for a human-sized session list.
+  const [selectMode, setSelectMode] = useState(false)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
+
+  const exitSelect = () => {
+    setSelectMode(false)
+    setSelected(new Set())
+  }
+  const toggleSelect = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+
+  // Resolve against the currently visible list so rows hidden by the
+  // "mine" filter (or already deleted) can't be acted on invisibly.
+  const selectedSessions = all.filter((s) => selected.has(s.id))
+  const selectedLive = selectedSessions.filter(
+    (s) => !isTerminalSessionState(s.state),
+  )
+  const allSelected = all.length > 0 && selectedSessions.length === all.length
+
+  const reportBatch = (ok: number, failed: number, okKey: string) => {
+    if (ok > 0) toast.success(t(okKey, { count: ok }))
+    if (failed > 0) toast.error(t('web.sessions.list.bulkFailedToast', { count: failed }))
+  }
+
+  const settle = async (ids: string[], op: (id: string) => Promise<unknown>) => {
+    const results = await Promise.allSettled(ids.map((id) => op(id)))
+    return results.filter((r) => r.status === 'rejected').length
+  }
+
+  const handleBulkStop = async () => {
+    const ids = selectedLive.map((s) => s.id)
+    if (ids.length === 0) return
+    if (!confirm(t('web.sessions.list.confirmBulkStop', { count: ids.length }))) {
+      return
+    }
+    setBulkBusy(true)
+    try {
+      const failed = await settle(ids, stopSession)
+      reportBatch(ids.length - failed, failed, 'web.sessions.list.bulkStoppedToast')
+      exitSelect()
+    } finally {
+      setBulkBusy(false)
+      qc.invalidateQueries({ queryKey: ['sessions'] })
+    }
+  }
+
+  const handleBulkDelete = async () => {
+    if (selectedSessions.length === 0) return
+    const liveNote =
+      selectedLive.length > 0
+        ? t('web.sessions.list.confirmBulkDeleteLiveNote', {
+            count: selectedLive.length,
+          })
+        : ''
+    if (
+      !confirm(
+        t('web.sessions.list.confirmBulkDelete', {
+          count: selectedSessions.length,
+        }) + liveNote,
+      )
+    ) {
+      return
+    }
+    setBulkBusy(true)
+    try {
+      // Children before parents, so parent_session_id FKs never dangle
+      // mid-batch — same ordering the "clear all ended" path uses.
+      const kids = selectedSessions.filter((s) => s.parent_session_id)
+      const parents = selectedSessions.filter((s) => !s.parent_session_id)
+      selectedSessions.forEach((s) => closeTab(s.id))
+      const failed =
+        (await settle(kids.map((s) => s.id), removeSession)) +
+        (await settle(parents.map((s) => s.id), removeSession))
+      reportBatch(
+        selectedSessions.length - failed,
+        failed,
+        'web.sessions.list.bulkDeletedToast',
+      )
+      exitSelect()
+    } finally {
+      setBulkBusy(false)
+      qc.invalidateQueries({ queryKey: ['sessions'] })
+    }
+  }
+
   const renderBranch = (s: Session) => {
     const kids = childrenOf.get(s.id) ?? []
     return (
@@ -157,17 +264,21 @@ export function SessionList({ onSpawn, onOpen, fullWidth }: SessionListProps) {
         <SessionRow
           session={s}
           active={s.id === currentId}
-          onClick={() => onOpen(s)}
+          onClick={() => (selectMode ? toggleSelect(s.id) : onOpen(s))}
           onDelete={() => handleDelete(s)}
           accountLabel={labelFor(s)}
+          selectMode={selectMode}
+          selected={selected.has(s.id)}
         />
         {kids.map((c) => (
           <ChildRow
             key={c.id}
             session={c}
             active={c.id === currentId}
-            onClick={() => onOpen(c)}
+            onClick={() => (selectMode ? toggleSelect(c.id) : onOpen(c))}
             onDelete={() => handleDelete(c)}
+            selectMode={selectMode}
+            selected={selected.has(c.id)}
           />
         ))}
       </div>
@@ -200,24 +311,91 @@ export function SessionList({ onSpawn, onOpen, fullWidth }: SessionListProps) {
             </button>
           )}
         </div>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onSpawn}
-              aria-label={t('web.sessions.list.newAria')}
-              className="size-6"
-            >
-              <Plus className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {t('web.sessions.list.newTooltip')}{' '}
-            <kbd className="ml-1">⌘N</kbd>
-          </TooltipContent>
-        </Tooltip>
+        <div className="flex items-center gap-1">
+          {all.length > 0 && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
+                  aria-label={t('web.sessions.list.selectAria')}
+                  aria-pressed={selectMode}
+                  className={cn('size-6', selectMode && 'text-foreground bg-card')}
+                >
+                  <ListChecks className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t('web.sessions.list.selectTooltip')}</TooltipContent>
+            </Tooltip>
+          )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onSpawn}
+                aria-label={t('web.sessions.list.newAria')}
+                className="size-6"
+              >
+                <Plus className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {t('web.sessions.list.newTooltip')}{' '}
+              <kbd className="ml-1">⌘N</kbd>
+            </TooltipContent>
+          </Tooltip>
+        </div>
       </div>
+
+      {selectMode && (
+        <div className="px-3 py-2 border-b border-border flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              setSelected(
+                allSelected ? new Set() : new Set(all.map((s) => s.id)),
+              )
+            }
+            className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            <SelectIndicator selected={allSelected} />
+            {t('web.sessions.list.selectAllLabel')}
+          </button>
+          <span className="text-[11px] text-muted-foreground/70 font-mono flex-1">
+            {t('web.sessions.list.selectionCount', {
+              count: selectedSessions.length,
+            })}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleBulkStop}
+            disabled={bulkBusy || selectedLive.length === 0}
+            className="h-6 px-2 text-[11px] gap-1 text-muted-foreground hover:text-destructive"
+          >
+            {bulkBusy ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <Power className="size-3" />
+            )}
+            {t('web.sessions.list.bulkStop', { count: selectedLive.length })}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleBulkDelete}
+            disabled={bulkBusy || selectedSessions.length === 0}
+            className="h-6 px-2 text-[11px] gap-1 text-muted-foreground hover:text-destructive"
+          >
+            <Trash2 className="size-3" />
+            {t('web.sessions.list.bulkDelete', {
+              count: selectedSessions.length,
+            })}
+          </Button>
+        </div>
+      )}
 
       <ScrollArea className="flex-1">
         <div className="p-1.5 flex flex-col gap-0.5">
@@ -291,13 +469,22 @@ interface ChildRowProps {
   active?: boolean
   onClick: () => void
   onDelete: () => void
+  selectMode?: boolean
+  selected?: boolean
 }
 
 // ChildRow is the compact, indented row for sessions whose parent_session_id
 // points at a row in the list — typically Tasks-spawned shells. Keeps the
 // project's grouping visible without taking the full vertical real estate
 // of a top-level row.
-function ChildRow({ session, active, onClick, onDelete }: ChildRowProps) {
+function ChildRow({
+  session,
+  active,
+  onClick,
+  onDelete,
+  selectMode,
+  selected,
+}: ChildRowProps) {
   const { t } = useTranslation()
   const visual = providerVisual(session.provider_id)
   const dot =
@@ -323,14 +510,18 @@ function ChildRow({ session, active, onClick, onDelete }: ChildRowProps) {
           onClick()
         }
       }}
+      aria-pressed={selectMode ? selected : undefined}
       className={cn(
         'group relative flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-md cursor-pointer transition-colors',
         'border border-transparent ml-3',
-        active
-          ? 'bg-card border-border'
-          : 'hover:bg-card/60 hover:border-border/60',
+        selectMode && selected
+          ? 'bg-accent/10 border-accent/40'
+          : active
+            ? 'bg-card border-border'
+            : 'hover:bg-card/60 hover:border-border/60',
       )}
     >
+      {selectMode && <SelectIndicator selected={selected} />}
       <CornerDownRight className="size-3 text-muted-foreground/40 shrink-0" />
       <BrandAvatar
         iconKey={providerIconKey(session.provider_id)}
@@ -349,6 +540,7 @@ function ChildRow({ session, active, onClick, onDelete }: ChildRowProps) {
       <span className="text-[11.5px] truncate flex-1 text-foreground/90">
         {session.name || cwdTail(session.cwd)}
       </span>
+      {!selectMode && (
       <button
         type="button"
         onClick={(e) => {
@@ -365,6 +557,7 @@ function ChildRow({ session, active, onClick, onDelete }: ChildRowProps) {
       >
         <X className="size-2.5" />
       </button>
+      )}
     </div>
   )
 }

@@ -273,6 +273,7 @@ class _TranslationsSessionsZh extends TranslationsSessionsEn {
 	@override late final _TranslationsSessionsDetailZh detail = _TranslationsSessionsDetailZh._(_root);
 	@override late final _TranslationsSessionsTerminalZh terminal = _TranslationsSessionsTerminalZh._(_root);
 	@override late final _TranslationsSessionsActionZh action = _TranslationsSessionsActionZh._(_root);
+	@override late final _TranslationsSessionsMultiSelectZh multiSelect = _TranslationsSessionsMultiSelectZh._(_root);
 	@override late final _TranslationsSessionsDirPickerZh dirPicker = _TranslationsSessionsDirPickerZh._(_root);
 	@override late final _TranslationsSessionsInspectorZh inspector = _TranslationsSessionsInspectorZh._(_root);
 	@override late final _TranslationsSessionsSpawnSheetZh spawnSheet = _TranslationsSessionsSpawnSheetZh._(_root);
@@ -2087,6 +2088,28 @@ class _TranslationsSessionsActionZh extends TranslationsSessionsActionEn {
 	@override late final _TranslationsSessionsActionErrorsZh errors = _TranslationsSessionsActionErrorsZh._(_root);
 }
 
+// Path: sessions.multiSelect
+class _TranslationsSessionsMultiSelectZh extends TranslationsSessionsMultiSelectEn {
+	_TranslationsSessionsMultiSelectZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get enter => '选择会话';
+	@override String title({required Object n}) => '已选 ${n} 个';
+	@override String get selectAll => '全选';
+	@override String get stop => '停止';
+	@override String get delete => '删除';
+	@override String get confirmStopTitle => '停止会话';
+	@override String confirmStop({required Object n}) => '停止 ${n} 个运行中会话?';
+	@override String get confirmDeleteTitle => '删除会话';
+	@override String confirmDelete({required Object n}) => '永久删除选中的 ${n} 个会话?其历史记录将丢失。';
+	@override String confirmDeleteLiveNote({required Object n}) => ' 其中 ${n} 个仍在运行,将被终止。';
+	@override String doneStopped({required Object n}) => '已停止 ${n} 个会话';
+	@override String doneDeleted({required Object n}) => '已删除 ${n} 个会话';
+	@override String partialFailed({required Object n}) => '${n} 个操作失败';
+}
+
 // Path: sessions.dirPicker
 class _TranslationsSessionsDirPickerZh extends TranslationsSessionsDirPickerEn {
 	_TranslationsSessionsDirPickerZh._(TranslationsZh root) : this._root = root, super.internal(root);
@@ -3457,6 +3480,18 @@ class _TranslationsWebSessionsListZh extends TranslationsWebSessionsListEn {
 	@override String footer({required Object live, required Object ended}) => '${live} 运行中 · ${ended} 已结束';
 	@override late final _TranslationsWebSessionsListRowZh row = _TranslationsWebSessionsListRowZh._(_root);
 	@override String get deleteFailedToast => '删除失败';
+	@override String get selectAria => '切换批量选择';
+	@override String get selectTooltip => '选择会话';
+	@override String get selectAllLabel => '全选';
+	@override String selectionCount({required Object count}) => '已选 ${count} 个';
+	@override String bulkStop({required Object count}) => '停止 (${count})';
+	@override String bulkDelete({required Object count}) => '删除 (${count})';
+	@override String confirmBulkStop({required Object count}) => '停止选中的 ${count} 个运行中会话?';
+	@override String confirmBulkDelete({required Object count}) => '删除选中的 ${count} 个会话?';
+	@override String confirmBulkDeleteLiveNote({required Object count}) => ' 其中 ${count} 个仍在运行,将被终止。';
+	@override String bulkStoppedToast({required Object count}) => '已停止 ${count} 个会话';
+	@override String bulkDeletedToast({required Object count}) => '已删除 ${count} 个会话';
+	@override String bulkFailedToast({required Object count}) => '${count} 个操作失败';
 }
 
 // Path: web.sessions.tabs
@@ -10449,6 +10484,18 @@ extension on TranslationsZh {
 			'web.sessions.list.row.claudeAccountTitle' => ({required Object label}) => 'Claude 账号：${label}',
 			'web.sessions.list.row.worktreeTitle' => ({required Object branch}) => '隔离 worktree 会话,分支 ${branch}',
 			'web.sessions.list.deleteFailedToast' => '删除失败',
+			'web.sessions.list.selectAria' => '切换批量选择',
+			'web.sessions.list.selectTooltip' => '选择会话',
+			'web.sessions.list.selectAllLabel' => '全选',
+			'web.sessions.list.selectionCount' => ({required Object count}) => '已选 ${count} 个',
+			'web.sessions.list.bulkStop' => ({required Object count}) => '停止 (${count})',
+			'web.sessions.list.bulkDelete' => ({required Object count}) => '删除 (${count})',
+			'web.sessions.list.confirmBulkStop' => ({required Object count}) => '停止选中的 ${count} 个运行中会话?',
+			'web.sessions.list.confirmBulkDelete' => ({required Object count}) => '删除选中的 ${count} 个会话?',
+			'web.sessions.list.confirmBulkDeleteLiveNote' => ({required Object count}) => ' 其中 ${count} 个仍在运行,将被终止。',
+			'web.sessions.list.bulkStoppedToast' => ({required Object count}) => '已停止 ${count} 个会话',
+			'web.sessions.list.bulkDeletedToast' => ({required Object count}) => '已删除 ${count} 个会话',
+			'web.sessions.list.bulkFailedToast' => ({required Object count}) => '${count} 个操作失败',
 			'web.sessions.tabs.closeAria' => '关闭标签并移除会话',
 			'web.sessions.tabs.closeTitle' => '关闭标签并移除会话',
 			'web.sessions.page.removedToast' => '会话已移除',
@@ -10855,6 +10902,8 @@ extension on TranslationsZh {
 			'web.memoryWorkers.claudeAccountDefault' => '默认',
 			'web.memoryWorkers.agentWarning' => 'Agent 模式每次调用都会启动一个无头 CLI。延迟从 <1>~1s</1>（summarizer）上升到 <3>~5-15s</3>；成本从 CPU 转移到 Claude/Antigravity 配额。',
 			'web.memoryWorkers.enabledCheckbox' => '启用',
+			_ => null,
+		} ?? switch (path) {
 			'web.memoryWorkers.testButton' => '测试',
 			'web.memoryWorkers.saveButton' => '保存',
 			'web.memoryWorkers.recentCalls' => ({required Object count}) => '最近调用 (${count})',
@@ -10867,8 +10916,6 @@ extension on TranslationsZh {
 			'web.memoryWorkers.testOkToast' => ({required Object label, required Object ms}) => '${label} OK — ${ms}ms',
 			'web.memoryWorkers.testFailedToast' => ({required Object label}) => '${label} 失败',
 			'web.memoryWorkers.testCallFailedToast' => '测试调用失败',
-			_ => null,
-		} ?? switch (path) {
 			'web.memoryWorkers.unknownError' => '未知错误',
 			'web.memoryWorkers.tasks.gatekeeper.label' => 'Gatekeeper',
 			'web.memoryWorkers.tasks.gatekeeper.description' => '每次 memory_store 前的预写过滤器。高频（目标 <500ms） — 仅 summarizer。',
@@ -11369,6 +11416,8 @@ extension on TranslationsZh {
 			'web.notes.flatten.dismiss' => '暂不',
 			'web.notes.flatten.title' => '用项目名归档项目文档',
 			'web.notes.flatten.description' => '文档会逐个改名,指向它的 [[wiki 链接]] 也会一并改写。不会覆盖任何东西:目标已存在的会跳过并原样留下。',
+			_ => null,
+		} ?? switch (path) {
 			'web.notes.flatten.nothingToMove' => '没有需要移动的文件。',
 			'web.notes.flatten.skipped' => ({required Object count}) => '未处理(${count}):',
 			'web.notes.flatten.convert' => ({required Object count}) => '转换 ${count} 个文档',
@@ -11381,8 +11430,6 @@ extension on TranslationsZh {
 			'web.notes.doc.renameFailed' => '重命名失败',
 			'web.notes.doc.delete' => '删除',
 			'web.notes.doc.deleteConfirm' => ({required Object path}) => '删除 ${path}？此处无法撤销。',
-			_ => null,
-		} ?? switch (path) {
 			'web.notes.doc.deleted' => '文档已删除',
 			'web.notes.doc.deleteFailed' => '删除失败',
 			'web.activity.title' => '活动',
@@ -11883,6 +11930,8 @@ extension on TranslationsZh {
 			'web.plugins.skills.customize' => '自定义',
 			'web.plugins.skills.customizeTooltip' => '打开 SKILL.md 并保存为 vault 覆盖',
 			'web.plugins.skills.editTooltip' => '编辑此 vault skill',
+			_ => null,
+		} ?? switch (path) {
 			'web.plugins.skills.resetTooltip' => '删除 vault 覆盖并回退到内置版本',
 			'web.plugins.skills.reset' => '重置',
 			'web.plugins.skills.resetConfirm' => ({required Object id}) => '将 "${id}" 重置为内置版本? 这会删除你的 vault SKILL.md 并回退到嵌入副本。',
@@ -11895,8 +11944,6 @@ extension on TranslationsZh {
 			'web.plugins.skills.editor.customizeDescription' => '你正在查看一个嵌入到 opendray 的内置 skill。保存会在相同 id 上创建一个 vault 覆盖 — 你的修改保存在 ~/.opendray/vault/skills/<id>/SKILL.md 中并遮盖内置版本，直到你点击重置。',
 			'web.plugins.skills.editor.editDescription' => 'SKILL.md 格式 — frontmatter（name + description），然后是 markdown 指令。description 会出现在 agent 的 Tier 1 索引中。',
 			'web.plugins.skills.editor.idLabel' => 'ID',
-			_ => null,
-		} ?? switch (path) {
 			'web.plugins.skills.editor.idPlaceholder' => 'my-helper',
 			'web.plugins.skills.editor.idHint' => '小写字母 / 数字 / 短横 / 下划线。作为 <1>~/.opendray/vault/skills/&lt;id&gt;/</1> 下的目录名。',
 			'web.plugins.skills.editor.bodyLabel' => 'SKILL.md',
@@ -12397,6 +12444,8 @@ extension on TranslationsZh {
 			'web.serverSettings.fields.claudeAutoFailover.hint' => '当活动会话撞到限流时自动切换到另一个 Claude 账号。需显式开启：它会在无人点击的情况下改变计费归属。',
 			'web.serverSettings.fields.mobileTokenTTL.label' => '移动端 token 有效期',
 			'web.serverSettings.fields.mobileTokenTTL.hint' => '签发给移动 App 的 bearer token 的有效期。默认 720h（30 天）。',
+			_ => null,
+		} ?? switch (path) {
 			'web.serverSettings.fields.dbMaxConns.label' => '最大连接数',
 			'web.serverSettings.fields.dbMaxConns.hint' => 'pgx 连接池上限。0 = 默认值（16）。',
 			'web.serverSettings.fields.skillsRoot.label' => 'Skills 根目录',
@@ -12409,8 +12458,6 @@ extension on TranslationsZh {
 			'web.serverSettings.localOnnxBanner' => '需要使用 <1>-tags local_onnx</1> 编译二进制。标准构建在选择此后端时会返回明确的 stub 错误。设置步骤参见 <3>记忆 → 本地 ONNX</3> 教程。',
 			'web.serverSettings.stringList.noneDefault' => '（无 — 使用内置默认值）',
 			'web.serverSettings.stringList.addPath' => '添加路径',
-			_ => null,
-		} ?? switch (path) {
 			'web.serverSettings.stringList.removeTitle' => '移除',
 			'web.serverSettings.httpHelpers.autoDetected' => '启动时自动检测到',
 			'web.serverSettings.httpHelpers.modelCount' => ({required Object count}) => '${count} 个模型 — 点击使用',
@@ -12911,6 +12958,8 @@ extension on TranslationsZh {
 			'web.knowledge.distill.injectedBadge' => '已注入',
 			'web.knowledge.distill.skillifiedToast' => '已晋升——已发布到 插件 → Agent Skills，新会话将加载此技能',
 			'web.knowledge.distill.removedToast' => '已移除',
+			_ => null,
+		} ?? switch (path) {
 			'web.knowledge.distill.usage' => ({required Object count}) => '${count} 个会话用到',
 			'web.knowledge.distill.lastUsed' => ({required Object date}) => '最近 ${date}',
 			'web.knowledge.distill.enabledToast' => '技能已启用——新会话将可加载',
@@ -12923,8 +12972,6 @@ extension on TranslationsZh {
 			'web.knowledge.distill.notInVault' => '已停用——SKILL.md 已从 vault 移除',
 			'web.knowledge.distill.compiledBadge' => '已编译',
 			'web.knowledge.distill.compiledHint' => '附带可执行的 run.sh（含验证步骤）；提升时还会注册为自定义任务',
-			_ => null,
-		} ?? switch (path) {
 			'web.knowledge.distill.recurrence' => ({required Object count}) => '成功 ×${count}',
 			'web.knowledge.distill.timeCost' => ({required Object minutes}) => '手动约 ${minutes} 分钟',
 			'web.knowledge.distill.projectSpan' => ({required Object count}) => '${count} 个项目',
@@ -13411,7 +13458,22 @@ extension on TranslationsZh {
 			'sessions.action.errors.stop' => ({required Object error}) => '停止失败：${error}',
 			'sessions.action.errors.start' => ({required Object error}) => '重启失败：${error}',
 			'sessions.action.errors.delete' => ({required Object error}) => '删除失败：${error}',
+			'sessions.multiSelect.enter' => '选择会话',
+			'sessions.multiSelect.title' => ({required Object n}) => '已选 ${n} 个',
+			'sessions.multiSelect.selectAll' => '全选',
+			'sessions.multiSelect.stop' => '停止',
+			'sessions.multiSelect.delete' => '删除',
+			'sessions.multiSelect.confirmStopTitle' => '停止会话',
+			'sessions.multiSelect.confirmStop' => ({required Object n}) => '停止 ${n} 个运行中会话?',
+			'sessions.multiSelect.confirmDeleteTitle' => '删除会话',
+			'sessions.multiSelect.confirmDelete' => ({required Object n}) => '永久删除选中的 ${n} 个会话?其历史记录将丢失。',
+			'sessions.multiSelect.confirmDeleteLiveNote' => ({required Object n}) => ' 其中 ${n} 个仍在运行,将被终止。',
+			'sessions.multiSelect.doneStopped' => ({required Object n}) => '已停止 ${n} 个会话',
+			'sessions.multiSelect.doneDeleted' => ({required Object n}) => '已删除 ${n} 个会话',
+			'sessions.multiSelect.partialFailed' => ({required Object n}) => '${n} 个操作失败',
 			'sessions.dirPicker.parent' => '上级',
+			_ => null,
+		} ?? switch (path) {
 			'sessions.dirPicker.newFolder' => '新建文件夹',
 			'sessions.dirPicker.useThisFolder' => '使用此文件夹',
 			'sessions.dirPicker.loading' => '加载中…',
@@ -13437,8 +13499,6 @@ extension on TranslationsZh {
 			'sessions.inspector.shared.refresh' => '刷新',
 			'sessions.inspector.shared.inserted' => ({required Object text}) => '已插入：${text}',
 			'sessions.inspector.shared.insertFailedApi' => ({required Object status, required Object message}) => '插入失败（${status}）：${message}',
-			_ => null,
-		} ?? switch (path) {
 			'sessions.inspector.shared.insertFailedGeneric' => ({required Object error}) => '插入失败：${error}',
 			'sessions.inspector.shared.insertFailedShort' => ({required Object error}) => '插入失败：${error}',
 			'sessions.inspector.history.insertIntoTerminal' => '插入到终端',
@@ -13926,6 +13986,8 @@ extension on TranslationsZh {
 			'memoryArchived.deleteFailed' => ({required Object error}) => '删除失败：${error}',
 			'memoryArchived.summary' => ({required Object projects, required Object memories}) => '${projects} 个项目 · ${memories} 条归档',
 			'project.title' => '项目',
+			_ => null,
+		} ?? switch (path) {
 			'project.pickFirst' => '请先选择一个项目。',
 			'project.health.title' => ({required Object days}) => '记忆健康 — 最近 ${days} 天',
 			'project.health.subtitle' => '本项目两套记忆子系统的运行情况聚合。',
@@ -13951,8 +14013,6 @@ extension on TranslationsZh {
 			'project.conflicts.detectNow' => '立即检测',
 			'project.conflicts.detected' => ({required Object count}) => '新发现 ${count} 条冲突',
 			'project.conflicts.accept' => '采纳',
-			_ => null,
-		} ?? switch (path) {
 			'project.conflicts.dismiss' => '驳回',
 			'project.conflicts.deleteFact' => '归档事实',
 			'project.conflicts.deleteConfirmTitle' => ({required Object side}) => '归档事实 ${side}？',
@@ -14440,6 +14500,8 @@ extension on TranslationsZh {
 			'skills.resetBody' => ({required Object id}) => '移除 ${id} 的库覆盖。会话将回退到内置正文。',
 			'skills.resetButton' => '重置',
 			'skills.resetSnack' => ({required Object id}) => '已将 ${id} 重置为内置。',
+			_ => null,
+		} ?? switch (path) {
 			'skills.deletedSnack' => ({required Object id}) => '已删除 ${id}。',
 			'skills.deleteFailedApi' => ({required Object error}) => '删除失败：${error}',
 			'skills.deleteFailedGeneric' => ({required Object error}) => '删除失败：${error}',
@@ -14465,8 +14527,6 @@ extension on TranslationsZh {
 			'customTasks.popupDelete' => '删除',
 			'customTasks.nameHint' => '例如：backend-tests',
 			'customTasks.commandHint' => '/run pnpm test --filter backend',
-			_ => null,
-		} ?? switch (path) {
 			'customTasks.descriptionHint' => '在任务名下方显示的一行说明。',
 			'customTasks.scopeGlobal' => '全局',
 			'customTasks.scopeProject' => '项目',
@@ -14954,6 +15014,8 @@ extension on TranslationsZh {
 			'memoryQuarantine.subtitle' => '在被采信为持久记忆前需要审查的事实：integration 捕获按策略落到这里，你也可以手动隔离任何记忆。属实的批准入库，其余丢弃——未审查的条目会自动过期。',
 			'memoryQuarantine.empty' => '隔离区为空。',
 			'memoryQuarantine.loadFailed' => ({required Object error}) => '加载失败：${error}',
+			_ => null,
+		} ?? switch (path) {
 			'memoryQuarantine.promote' => '批准',
 			'memoryQuarantine.discard' => '丢弃',
 			'memoryQuarantine.promotedToast' => '已批准为持久记忆',
@@ -14979,8 +15041,6 @@ extension on TranslationsZh {
 			'cortexHub.disabled' => '已禁用',
 			'cortexHub.inboxTitle' => ({required Object count}) => '待审提案（${count}）',
 			'cortexHub.inboxHint' => 'AI 对项目简报与知识库页面提出的更新。批准即发布，拒绝即丢弃。',
-			_ => null,
-		} ?? switch (path) {
 			'cortexHub.kbLabel' => '知识库',
 			'cortexHub.preview' => '预览',
 			'cortexHub.hide' => '收起',

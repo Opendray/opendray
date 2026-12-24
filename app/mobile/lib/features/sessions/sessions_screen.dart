@@ -21,6 +21,9 @@ import 'package:path/path.dart' as p;
 //     terminal view).
 //   • Long-press OR "..." menu on a card → state-aware action
 //     sheet (Stop / Restart / Delete).
+//   • Checklist app-bar button → bulk-selection mode: tap cards to
+//     pick several, then stop or delete them in one go (mirrors the
+//     web session list's bulk bar).
 class SessionsScreen extends ConsumerStatefulWidget {
   const SessionsScreen({super.key});
 
@@ -30,6 +33,9 @@ class SessionsScreen extends ConsumerStatefulWidget {
 
 class _SessionsScreenState extends ConsumerState<SessionsScreen> {
   _Filter _filter = _Filter.all;
+  bool _selecting = false;
+  final Set<String> _selected = {};
+  bool _bulkBusy = false;
 
   Future<void> _onSpawn() async {
     final created = await SpawnSessionSheet.show(context);
@@ -48,30 +54,219 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     }
   }
 
+  void _exitSelection() {
+    setState(() {
+      _selecting = false;
+      _selected.clear();
+    });
+  }
+
+  void _toggleSelected(String id) {
+    setState(() {
+      if (!_selected.remove(id)) _selected.add(id);
+    });
+  }
+
+  // The gateway has no bulk endpoint; both actions fan out the
+  // existing per-session calls concurrently and report one summary
+  // snack bar — same shape as the web list's bulk bar.
+  Future<int> _fanOut(
+    List<SessionSummary> targets,
+    Future<void> Function(SessionsApi api, String id) op,
+  ) async {
+    final api = ref.read(sessionsApiProvider);
+    var failed = 0;
+    await Future.wait(targets.map((s) async {
+      try {
+        await op(api, s.id);
+      } on Object {
+        failed++;
+      }
+    }));
+    return failed;
+  }
+
+  void _showBulkResult(int ok, int failed, String Function(int n) okMsg) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (ok > 0) {
+      messenger.showSnackBar(SnackBar(content: Text(okMsg(ok))));
+    }
+    if (failed > 0) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(t.sessions.multiSelect.partialFailed(n: failed))),
+      );
+    }
+  }
+
+  Future<bool> _confirmBulk({
+    required String title,
+    required String message,
+    required String confirmLabel,
+  }) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(t.common.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
+  Future<void> _bulkStop(List<SessionSummary> selected) async {
+    final live = selected.where((s) => s.isLive).toList();
+    if (live.isEmpty || _bulkBusy) return;
+    final ok = await _confirmBulk(
+      title: t.sessions.multiSelect.confirmStopTitle,
+      message: t.sessions.multiSelect.confirmStop(n: live.length),
+      confirmLabel: t.sessions.multiSelect.stop,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _bulkBusy = true);
+    final failed = await _fanOut(live, (api, id) => api.stop(id));
+    if (!mounted) return;
+    setState(() => _bulkBusy = false);
+    _showBulkResult(
+      live.length - failed,
+      failed,
+      (n) => t.sessions.multiSelect.doneStopped(n: n),
+    );
+    _exitSelection();
+    ref.invalidate(sessionsListProvider);
+  }
+
+  Future<void> _bulkDelete(List<SessionSummary> selected) async {
+    if (selected.isEmpty || _bulkBusy) return;
+    final liveCount = selected.where((s) => s.isLive).length;
+    final liveNote = liveCount > 0
+        ? t.sessions.multiSelect.confirmDeleteLiveNote(n: liveCount)
+        : '';
+    final ok = await _confirmBulk(
+      title: t.sessions.multiSelect.confirmDeleteTitle,
+      message: t.sessions.multiSelect.confirmDelete(n: selected.length) + liveNote,
+      confirmLabel: t.sessions.multiSelect.delete,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _bulkBusy = true);
+    // Children before parents so parent_session_id FKs never dangle
+    // mid-batch — mirrors the web list's ordering.
+    final kids =
+        selected.where((s) => (s.parentSessionId ?? '').isNotEmpty).toList();
+    final parents =
+        selected.where((s) => (s.parentSessionId ?? '').isEmpty).toList();
+    var failed = await _fanOut(kids, (api, id) => api.delete(id));
+    failed += await _fanOut(parents, (api, id) => api.delete(id));
+    if (!mounted) return;
+    setState(() => _bulkBusy = false);
+    _showBulkResult(
+      selected.length - failed,
+      failed,
+      (n) => t.sessions.multiSelect.doneDeleted(n: n),
+    );
+    _exitSelection();
+    ref.invalidate(sessionsListProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(sortedSessionsListProvider);
+    // The selection app bar and select-all act on what the operator can
+    // currently see, so ids hidden by the active filter chip are never
+    // stopped or deleted invisibly.
+    final visibleAll = (async.valueOrNull ?? const <SessionSummary>[])
+        .where((s) => _filter.matches(s))
+        .toList();
+    final selectedSessions =
+        visibleAll.where((s) => _selected.contains(s.id)).toList();
+
+    final filterBar = PreferredSize(
+      preferredSize: const Size.fromHeight(48),
+      child: _FilterBar(
+        value: _filter,
+        onChanged: (f) => setState(() => _filter = f),
+      ),
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.sessions.title),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: t.sessions.refresh,
-            onPressed: async.isLoading
-                ? null
-                : () => ref.invalidate(sessionsListProvider),
-          ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: _FilterBar(
-            value: _filter,
-            onChanged: (f) => setState(() => _filter = f),
-          ),
-        ),
-      ),
+      appBar: _selecting
+          ? AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: t.common.close,
+                onPressed: _bulkBusy ? null : _exitSelection,
+              ),
+              title: Text(
+                t.sessions.multiSelect.title(n: selectedSessions.length),
+              ),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.select_all),
+                  tooltip: t.sessions.multiSelect.selectAll,
+                  onPressed: visibleAll.isEmpty
+                      ? null
+                      : () => setState(() {
+                            if (_selected.length == visibleAll.length) {
+                              _selected.clear();
+                            } else {
+                              _selected
+                                ..clear()
+                                ..addAll(visibleAll.map((s) => s.id));
+                            }
+                          }),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.stop_circle_outlined),
+                  tooltip: t.sessions.multiSelect.stop,
+                  onPressed:
+                      !_bulkBusy && selectedSessions.any((s) => s.isLive)
+                          ? () => _bulkStop(selectedSessions)
+                          : null,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: t.sessions.multiSelect.delete,
+                  onPressed: !_bulkBusy && selectedSessions.isNotEmpty
+                      ? () => _bulkDelete(selectedSessions)
+                      : null,
+                ),
+              ],
+              bottom: filterBar,
+            )
+          : AppBar(
+              title: Text(t.sessions.title),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.checklist),
+                  tooltip: t.sessions.multiSelect.enter,
+                  onPressed: visibleAll.isEmpty
+                      ? null
+                      : () => setState(() => _selecting = true),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  tooltip: t.sessions.refresh,
+                  onPressed: async.isLoading
+                      ? null
+                      : () => ref.invalidate(sessionsListProvider),
+                ),
+              ],
+              bottom: filterBar,
+            ),
       body: RefreshIndicator(
         onRefresh: () async => ref.refresh(sortedSessionsListProvider.future),
         child: async.when(
@@ -90,6 +285,16 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (_, i) {
                 final s = visible[i];
+                if (_selecting) {
+                  return _SessionCard(
+                    session: s,
+                    selecting: true,
+                    selected: _selected.contains(s.id),
+                    onTap: () => _toggleSelected(s.id),
+                    onLongPress: () => _toggleSelected(s.id),
+                    onMore: () => _toggleSelected(s.id),
+                  );
+                }
                 return _SessionCard(
                   session: s,
                   onTap: () {
@@ -109,12 +314,16 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'sessions_fab',
-        onPressed: _onSpawn,
-        icon: const Icon(Icons.add),
-        label: Text(t.sessions.spawn),
-      ),
+      // Hidden while selecting: spawning mid-batch would reshuffle the
+      // list under the operator's fingers.
+      floatingActionButton: _selecting
+          ? null
+          : FloatingActionButton.extended(
+              heroTag: 'sessions_fab',
+              onPressed: _onSpawn,
+              icon: const Icon(Icons.add),
+              label: Text(t.sessions.spawn),
+            ),
     );
   }
 }
@@ -176,6 +385,8 @@ class _SessionCard extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
     required this.onMore,
+    this.selecting = false,
+    this.selected = false,
   });
 
   final SessionSummary session;
@@ -183,10 +394,23 @@ class _SessionCard extends StatelessWidget {
   final VoidCallback onLongPress;
   final VoidCallback onMore;
 
+  /// Bulk-selection mode: the trailing "…" becomes a checkbox and the
+  /// whole card toggles membership instead of navigating.
+  final bool selecting;
+  final bool selected;
+
   @override
   Widget build(BuildContext context) {
     final visual = providerVisualFor(session.providerId);
     return Card(
+      shape: selecting && selected
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            )
+          : null,
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
@@ -250,11 +474,17 @@ class _SessionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.more_vert),
-                tooltip: t.sessions.actions,
-                onPressed: onMore,
-              ),
+              if (selecting)
+                Checkbox(
+                  value: selected,
+                  onChanged: (_) => onMore(),
+                )
+              else
+                IconButton(
+                  icon: const Icon(Icons.more_vert),
+                  tooltip: t.sessions.actions,
+                  onPressed: onMore,
+                ),
             ],
           ),
         ),

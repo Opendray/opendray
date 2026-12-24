@@ -107,7 +107,19 @@
           "claudeAccountTitle": "Cuenta de Claude: {label}",
           "worktreeTitle": "Sesión en worktree aislado en la rama {branch}"
         },
-        "deleteFailedToast": "Error al eliminar"
+        "deleteFailedToast": "Error al eliminar",
+        "selectAria": "Alternar selección múltiple",
+        "selectTooltip": "Seleccionar sesiones",
+        "selectAllLabel": "Seleccionar todo",
+        "selectionCount": "{count} seleccionadas",
+        "bulkStop": "Detener ({count})",
+        "bulkDelete": "Eliminar ({count})",
+        "confirmBulkStop": "¿Detener {count} sesiones activas?",
+        "confirmBulkDelete": "¿Eliminar las {count} sesiones seleccionadas?",
+        "confirmBulkDeleteLiveNote": " {count} de ellas siguen activas y se terminarán.",
+        "bulkStoppedToast": "{count} sesiones detenidas",
+        "bulkDeletedToast": "{count} sesiones eliminadas",
+        "bulkFailedToast": "{count} operaciones fallaron"
       },
       "tabs": {
         "closeAria": "Cerrar pestaña y eliminar session",
@@ -3876,6 +3888,21 @@
         "start": "Falló al reiniciar: {error}",
         "delete": "Falló al eliminar: {error}"
       }
+    },
+    "multiSelect": {
+      "enter": "Seleccionar sesiones",
+      "title": "{n} seleccionadas",
+      "selectAll": "Seleccionar todo",
+      "stop": "Detener",
+      "delete": "Eliminar",
+      "confirmStopTitle": "Detener sesiones",
+      "confirmStop": "¿Detener {n} sesiones activas?",
+      "confirmDeleteTitle": "Eliminar sesiones",
+      "confirmDelete": "¿Eliminar permanentemente las {n} sesiones seleccionadas? Su historial se perderá.",
+      "confirmDeleteLiveNote": " {n} de ellas siguen activas y se terminarán.",
+      "doneStopped": "{n} sesiones detenidas",
+      "doneDeleted": "{n} sesiones eliminadas",
+      "partialFailed": "{n} operaciones fallaron"
     },
     "dirPicker": {
       "parent": "Superior",

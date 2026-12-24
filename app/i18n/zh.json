@@ -107,7 +107,19 @@
           "claudeAccountTitle": "Claude 账号：{label}",
           "worktreeTitle": "隔离 worktree 会话,分支 {branch}"
         },
-        "deleteFailedToast": "删除失败"
+        "deleteFailedToast": "删除失败",
+        "selectAria": "切换批量选择",
+        "selectTooltip": "选择会话",
+        "selectAllLabel": "全选",
+        "selectionCount": "已选 {count} 个",
+        "bulkStop": "停止 ({count})",
+        "bulkDelete": "删除 ({count})",
+        "confirmBulkStop": "停止选中的 {count} 个运行中会话?",
+        "confirmBulkDelete": "删除选中的 {count} 个会话?",
+        "confirmBulkDeleteLiveNote": " 其中 {count} 个仍在运行,将被终止。",
+        "bulkStoppedToast": "已停止 {count} 个会话",
+        "bulkDeletedToast": "已删除 {count} 个会话",
+        "bulkFailedToast": "{count} 个操作失败"
       },
       "tabs": {
         "closeAria": "关闭标签并移除会话",
@@ -3873,6 +3885,21 @@
         "start": "重启失败：{error}",
         "delete": "删除失败：{error}"
       }
+    },
+    "multiSelect": {
+      "enter": "选择会话",
+      "title": "已选 {n} 个",
+      "selectAll": "全选",
+      "stop": "停止",
+      "delete": "删除",
+      "confirmStopTitle": "停止会话",
+      "confirmStop": "停止 {n} 个运行中会话?",
+      "confirmDeleteTitle": "删除会话",
+      "confirmDelete": "永久删除选中的 {n} 个会话?其历史记录将丢失。",
+      "confirmDeleteLiveNote": " 其中 {n} 个仍在运行,将被终止。",
+      "doneStopped": "已停止 {n} 个会话",
+      "doneDeleted": "已删除 {n} 个会话",
+      "partialFailed": "{n} 个操作失败"
     },
     "dirPicker": {
       "parent": "上级",

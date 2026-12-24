@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from 'date-fns'
-import { X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
@@ -16,6 +16,30 @@ interface SessionRowProps {
   onDelete?: () => void
   /** Resolved label for session.claude_account_id — undefined if not bound. */
   accountLabel?: string
+  /** Bulk-selection mode: clicking toggles membership instead of opening. */
+  selectMode?: boolean
+  selected?: boolean
+}
+
+/**
+ * Small square selection indicator used by the list's bulk-select
+ * mode. Rendered manually (shared-ui has no checkbox primitive) so
+ * the rows don't pull in a new dependency for a single glyph.
+ */
+export function SelectIndicator({ selected }: { selected?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'size-4 rounded-sm border flex items-center justify-center shrink-0 transition-colors',
+        selected
+          ? 'bg-accent border-accent text-accent-foreground'
+          : 'border-border bg-background',
+      )}
+    >
+      {selected && <Check className="size-3" />}
+    </span>
+  )
 }
 
 function displayName(s: Session): string {
@@ -49,6 +73,8 @@ export function SessionRow({
   onClick,
   onDelete,
   accountLabel,
+  selectMode,
+  selected,
 }: SessionRowProps) {
   const { t } = useTranslation()
   const me = useAuth((s) => s.username)
@@ -72,14 +98,22 @@ export function SessionRow({
           onClick?.()
         }
       }}
+      aria-pressed={selectMode ? selected : undefined}
       className={cn(
         'group relative w-full flex items-start gap-2.5 px-2.5 py-2.5 rounded-lg text-left transition-colors cursor-pointer',
         'border border-transparent',
-        active
-          ? 'bg-card border-border shadow-sm'
-          : 'hover:bg-card/60 hover:border-border/60',
+        selectMode && selected
+          ? 'bg-accent/10 border-accent/40'
+          : active
+            ? 'bg-card border-border shadow-sm'
+            : 'hover:bg-card/60 hover:border-border/60',
       )}
     >
+      {selectMode && (
+        <span className="self-center">
+          <SelectIndicator selected={selected} />
+        </span>
+      )}
       <BrandAvatar
         iconKey={providerIconKey(session.provider_id)}
         fallbackLetter={visual.letter}
@@ -138,7 +172,7 @@ export function SessionRow({
         </div>
       </div>
 
-      {onDelete && (
+      {onDelete && !selectMode && (
         <button
           type="button"
           onClick={(e) => {
