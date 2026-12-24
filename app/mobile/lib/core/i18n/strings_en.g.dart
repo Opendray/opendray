@@ -820,6 +820,9 @@ class TranslationsMemoryWorkersEn {
 	/// en: 'Grok (grok)'
 	String get cliGrok => 'Grok (grok)';
 
+	/// en: 'Muse Code (muse)'
+	String get cliMuse => 'Muse Code (muse)';
+
 	/// en: 'OpenCode (opencode run)'
 	String get cliOpencode => 'OpenCode (opencode run)';
 
@@ -2974,6 +2977,9 @@ class TranslationsWebMemoryWorkersEn {
 	/// en: 'Grok (grok)'
 	String get cliGrok => 'Grok (grok)';
 
+	/// en: 'Muse Code (muse)'
+	String get cliMuse => 'Muse Code (muse)';
+
 	/// en: 'OpenCode (opencode run)'
 	String get cliOpencode => 'OpenCode (opencode run)';
 
@@ -3436,6 +3442,7 @@ class TranslationsWebSettingsEn {
 	late final TranslationsWebSettingsAppearanceEn appearance = TranslationsWebSettingsAppearanceEn.internal(_root);
 	late final TranslationsWebSettingsFontEn font = TranslationsWebSettingsFontEn.internal(_root);
 	late final TranslationsWebSettingsAccountEn account = TranslationsWebSettingsAccountEn.internal(_root);
+	late final TranslationsWebSettingsUsersEn users = TranslationsWebSettingsUsersEn.internal(_root);
 	late final TranslationsWebSettingsChangeCredentialsEn changeCredentials = TranslationsWebSettingsChangeCredentialsEn.internal(_root);
 	late final TranslationsWebSettingsSystemEn system = TranslationsWebSettingsSystemEn.internal(_root);
 	late final TranslationsWebSettingsAboutEn about = TranslationsWebSettingsAboutEn.internal(_root);
@@ -6742,6 +6749,12 @@ class TranslationsWebSessionsListEn {
 
 	/// en: 'Delete failed'
 	String get deleteFailedToast => 'Delete failed';
+
+	/// en: 'All'
+	String get showAll => 'All';
+
+	/// en: 'Mine'
+	String get showMine => 'Mine';
 }
 
 // Path: web.sessions.tabs
@@ -7036,6 +7049,9 @@ class TranslationsWebSessionsSpawnEn {
 
 	/// en: 'Bypass permissions / YOLO (--always-approve)'
 	String get bypassGrok => 'Bypass permissions / YOLO (--always-approve)';
+
+	/// en: 'Bypass permissions / YOLO (--yolo)'
+	String get bypassMuse => 'Bypass permissions / YOLO (--yolo)';
 
 	/// en: 'This session will run with elevated autonomy.'
 	String get bypassOnHint => 'This session will run with elevated autonomy.';
@@ -11601,6 +11617,9 @@ class TranslationsWebSettingsItemsEn {
 
 	/// en: 'About'
 	String get about => 'About';
+
+	/// en: 'Users'
+	String get users => 'Users';
 }
 
 // Path: web.settings.health
@@ -11689,6 +11708,68 @@ class TranslationsWebSettingsAccountEn {
 
 	/// en: 'Change credentials'
 	String get changeCredentials => 'Change credentials';
+}
+
+// Path: web.settings.users
+class TranslationsWebSettingsUsersEn {
+	TranslationsWebSettingsUsersEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Users'
+	String get title => 'Users';
+
+	/// en: 'Logins for this opendray. Members use sessions and projects; admins also manage users, integrations, plugins, backups and server settings. Roles do not isolate users: every login sees every project and session.'
+	String get description => 'Logins for this opendray. Members use sessions and projects; admins also manage users, integrations, plugins, backups and server settings. Roles do not isolate users: every login sees every project and session.';
+
+	/// en: 'Username'
+	String get username => 'Username';
+
+	/// en: 'Display name'
+	String get displayName => 'Display name';
+
+	/// en: 'Password'
+	String get password => 'Password';
+
+	/// en: 'Add user'
+	String get add => 'Add user';
+
+	/// en: 'User {{user}} created'
+	String created({required Object {user}) => 'User ${{user}} created';
+
+	late final TranslationsWebSettingsUsersRolesEn roles = TranslationsWebSettingsUsersRolesEn.internal(_root);
+
+	/// en: 'Primary admin (set in config, keyfile or env)'
+	String get primary => 'Primary admin (set in config, keyfile or env)';
+
+	/// en: 'Last login {{when}}'
+	String lastLogin({required Object {when}) => 'Last login ${{when}}';
+
+	/// en: 'Never logged in'
+	String get neverLoggedIn => 'Never logged in';
+
+	/// en: 'Enable'
+	String get enable => 'Enable';
+
+	/// en: 'Disable'
+	String get disable => 'Disable';
+
+	/// en: 'Reset password'
+	String get resetPassword => 'Reset password';
+
+	/// en: 'New password for {{user}}'
+	String resetPrompt({required Object {user}) => 'New password for ${{user}}';
+
+	/// en: 'Password reset; the user must sign in again'
+	String get passwordReset => 'Password reset; the user must sign in again';
+
+	/// en: 'Delete'
+	String get delete => 'Delete';
+
+	/// en: 'Delete user {{user}}? Their sessions stay.'
+	String deleteConfirm({required Object {user}) => 'Delete user ${{user}}? Their sessions stay.';
 }
 
 // Path: web.settings.changeCredentials
@@ -14975,6 +15056,21 @@ class TranslationsChannelsKindsFeishuEn {
 	/// en: 'From Event Subscriptions → Verification Token. When set, opendray rejects webhooks with a different token.'
 	String get verificationTokenHint => 'From Event Subscriptions → Verification Token. When set, opendray rejects webhooks with a different token.';
 
+	/// en: 'Encrypt key'
+	String get encryptKeyLabel => 'Encrypt key';
+
+	/// en: 'Required when Events and callbacks → Encryption Strategy has an Encrypt Key. opendray decrypts AES-256-CBC events with it.'
+	String get encryptKeyHint => 'Required when Events and callbacks → Encryption Strategy has an Encrypt Key. opendray decrypts AES-256-CBC events with it.';
+
+	/// en: 'API base'
+	String get apiBaseLabel => 'API base';
+
+	/// en: 'https://open.larksuite.com'
+	String get apiBasePlaceholder => 'https://open.larksuite.com';
+
+	/// en: 'Lark International: https://open.larksuite.com · Feishu China: leave blank (defaults to https://open.feishu.cn).'
+	String get apiBaseHint => 'Lark International: https://open.larksuite.com · Feishu China: leave blank (defaults to https://open.feishu.cn).';
+
 	/// en: 'Default chat ID (oc_…)'
 	String get chatIdLabel => 'Default chat ID (oc_…)';
 
@@ -15517,6 +15613,9 @@ class TranslationsWebSessionsListRowEn {
 
 	/// en: 'Isolated worktree session on branch {branch}'
 	String worktreeTitle({required Object branch}) => 'Isolated worktree session on branch ${branch}';
+
+	/// en: 'Started by {{owner}}'
+	String ownerTitle({required Object {owner}) => 'Started by ${{owner}}';
 }
 
 // Path: web.sessions.inspector.tabs
@@ -18682,6 +18781,21 @@ class TranslationsWebSettingsFontOptionsEn {
 	String get large => 'Large';
 }
 
+// Path: web.settings.users.roles
+class TranslationsWebSettingsUsersRolesEn {
+	TranslationsWebSettingsUsersRolesEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Admin'
+	String get admin => 'Admin';
+
+	/// en: 'Member'
+	String get member => 'Member';
+}
+
 // Path: web.memoryAmbient.providers.row
 class TranslationsWebMemoryAmbientProvidersRowEn {
 	TranslationsWebMemoryAmbientProvidersRowEn.internal(this._root);
@@ -19929,7 +20043,10 @@ extension on Translations {
 			'web.sessions.list.row.titleRemove' => 'Remove',
 			'web.sessions.list.row.claudeAccountTitle' => ({required Object label}) => 'Claude account: ${label}',
 			'web.sessions.list.row.worktreeTitle' => ({required Object branch}) => 'Isolated worktree session on branch ${branch}',
+			'web.sessions.list.row.ownerTitle' => ({required Object {owner}) => 'Started by ${{owner}}',
 			'web.sessions.list.deleteFailedToast' => 'Delete failed',
+			'web.sessions.list.showAll' => 'All',
+			'web.sessions.list.showMine' => 'Mine',
 			'web.sessions.tabs.closeAria' => 'Close tab and remove session',
 			'web.sessions.tabs.closeTitle' => 'Close tab and remove session',
 			'web.sessions.page.removedToast' => 'Session removed',
@@ -20010,6 +20127,7 @@ extension on Translations {
 			'web.sessions.spawn.bypassAntigravity' => 'Bypass permissions / YOLO (--dangerously-skip-permissions)',
 			'web.sessions.spawn.bypassOpencode' => 'Bypass permissions (--dangerously-skip-permissions)',
 			'web.sessions.spawn.bypassGrok' => 'Bypass permissions / YOLO (--always-approve)',
+			'web.sessions.spawn.bypassMuse' => 'Bypass permissions / YOLO (--yolo)',
 			'web.sessions.spawn.bypassOnHint' => 'This session will run with elevated autonomy.',
 			'web.sessions.spawn.bypassOffHint' => 'Off — confirmations and prompts behave normally.',
 			'web.sessions.spawn.errorPickProvider' => 'Pick a provider.',
@@ -20344,12 +20462,12 @@ extension on Translations {
 			'web.memoryWorkers.tableWhen' => 'when',
 			'web.memoryWorkers.tableWorker' => 'worker',
 			'web.memoryWorkers.tableMs' => 'ms',
+			_ => null,
+		} ?? switch (path) {
 			'web.memoryWorkers.tableOk' => 'ok',
 			'web.memoryWorkers.savedToast' => ({required Object label}) => '${label} updated',
 			'web.memoryWorkers.saveFailedToast' => 'Save failed',
 			'web.memoryWorkers.testOkToast' => ({required Object label, required Object ms}) => '${label} OK — ${ms}ms',
-			_ => null,
-		} ?? switch (path) {
 			'web.memoryWorkers.testFailedToast' => ({required Object label}) => '${label} failed',
 			'web.memoryWorkers.testCallFailedToast' => 'Test call failed',
 			'web.memoryWorkers.unknownError' => 'unknown error',
@@ -20389,6 +20507,7 @@ extension on Translations {
 			'web.memoryWorkers.cliCodex' => 'Codex (codex exec)',
 			'web.memoryWorkers.cliAntigravity' => 'Antigravity (agy --print)',
 			'web.memoryWorkers.cliGrok' => 'Grok (grok)',
+			'web.memoryWorkers.cliMuse' => 'Muse Code (muse)',
 			'web.memoryWorkers.cliOpencode' => 'OpenCode (opencode run)',
 			'web.memoryWorkers.infraGateOff' => ({required Object label}) => '${label} routing is saved, but its feature gate is OFF in Server Settings — nothing will run until you enable it there.',
 			'web.memoryWorkers.infraGateOpen' => 'Enable it',
@@ -20857,13 +20976,13 @@ extension on Translations {
 			'web.notes.flatten.nothingToMove' => 'Nothing to move.',
 			'web.notes.flatten.skipped' => ({required Object count}) => 'Left alone (${count}):',
 			'web.notes.flatten.convert' => ({required Object count}) => 'Convert ${count} document(s)',
+			_ => null,
+		} ?? switch (path) {
 			'web.notes.flatten.done' => ({required Object count}) => 'Moved ${count} document(s). Restart the gateway to pick up the new layout.',
 			'web.notes.flatten.restartHint' => 'Restart the gateway afterwards.',
 			'web.notes.doc.rename' => 'Rename',
 			'web.notes.doc.renamePrompt' => 'New path for this document (folders are created as needed):',
 			'web.notes.doc.renamed' => ({required Object count}) => 'Renamed. ${count} link(s) repointed.',
-			_ => null,
-		} ?? switch (path) {
 			'web.notes.doc.renamedWithWarning' => 'Renamed, but the links were not all updated',
 			'web.notes.doc.renameFailed' => 'Rename failed',
 			'web.notes.doc.delete' => 'Delete',
@@ -21371,13 +21490,13 @@ extension on Translations {
 			'web.plugins.mcpSecrets.editor.valueHint' => 'Hidden as you type. Saved value is never returned over the API.',
 			'web.plugins.mcpSecrets.editor.addedToast' => 'Secret added',
 			'web.plugins.mcpSecrets.editor.updatedToast' => 'Secret updated',
+			_ => null,
+		} ?? switch (path) {
 			'web.plugins.mcpSecrets.editor.saveFailedToast' => 'Save failed',
 			'web.plugins.skills.title' => 'Agent skills',
 			'web.plugins.skills.description' => 'Reusable capabilities injected into Claude sessions as a Tier 1 index — the agent loads full SKILL.md on demand via <1>opendray skill describe &lt;id&gt;</1>. Built-ins ship in the binary but can be <3>customized</3> — your edits land at <5>~/.opendray/vault/skills/&lt;id&gt;/SKILL.md</5> and override the embedded version. Use Reset to revert.',
 			'web.plugins.skills.newSkill' => 'New skill',
 			'web.plugins.skills.empty' => 'No skills found.',
-			_ => null,
-		} ?? switch (path) {
 			'web.plugins.skills.columns.id' => 'ID',
 			'web.plugins.skills.columns.description' => 'Description',
 			'web.plugins.skills.columns.source' => 'Source',
@@ -21885,13 +22004,13 @@ extension on Translations {
 			'web.serverSettings.fields.memoryDedup.label' => 'Dedup threshold',
 			'web.serverSettings.fields.memoryDedup.hint' => 'Write-time fold threshold: similarity above this updates the existing memory instead of inserting a near-duplicate. 0 = embedder-relative default; negative disables folding.',
 			'web.serverSettings.fields.gatekeeperEnabled.label' => 'Gatekeeper',
+			_ => null,
+		} ?? switch (path) {
 			'web.serverSettings.fields.gatekeeperEnabled.hint' => 'Pre-write LLM judge: decides whether a memory_store call carries a durable fact or noise. Which LLM runs it is routed in Cortex settings → Workers.',
 			'web.serverSettings.fields.gatekeeperLatency.label' => 'Gatekeeper max latency (ms)',
 			'web.serverSettings.fields.gatekeeperLatency.hint' => 'Above this the gatekeeper degrades to "allow" rather than blocking the write on a slow LLM. Default 2000.',
 			'web.serverSettings.fields.cleanerEnabled.label' => 'Cleaner (auto-librarian)',
 			'web.serverSettings.fields.cleanerEnabled.hint' => 'Periodic sweep that soft-archives stale / duplicate memories (reversible, grace period applies). Which LLM runs it is routed in Cortex settings → Workers.',
-			_ => null,
-		} ?? switch (path) {
 			'web.serverSettings.fields.cleanerInterval.label' => 'Cleaner interval (s)',
 			'web.serverSettings.fields.cleanerInterval.hint' => 'Seconds between automatic sweeps. Default 86400 (24h).',
 			'web.serverSettings.fields.cleanerGlobalScope.label' => 'Cleaner sweeps global scope',
@@ -22010,6 +22129,7 @@ extension on Translations {
 			'web.settings.items.account' => 'Account',
 			'web.settings.items.status' => 'Status',
 			'web.settings.items.about' => 'About',
+			'web.settings.items.users' => 'Users',
 			'web.settings.health.connecting' => 'connecting…',
 			'web.settings.health.dbOk' => 'db ok',
 			'web.settings.health.dbDown' => 'db down',
@@ -22033,6 +22153,25 @@ extension on Translations {
 			'web.settings.account.username' => 'Username',
 			'web.settings.account.tokenExpires' => 'Token expires',
 			'web.settings.account.changeCredentials' => 'Change credentials',
+			'web.settings.users.title' => 'Users',
+			'web.settings.users.description' => 'Logins for this opendray. Members use sessions and projects; admins also manage users, integrations, plugins, backups and server settings. Roles do not isolate users: every login sees every project and session.',
+			'web.settings.users.username' => 'Username',
+			'web.settings.users.displayName' => 'Display name',
+			'web.settings.users.password' => 'Password',
+			'web.settings.users.add' => 'Add user',
+			'web.settings.users.created' => ({required Object {user}) => 'User ${{user}} created',
+			'web.settings.users.roles.admin' => 'Admin',
+			'web.settings.users.roles.member' => 'Member',
+			'web.settings.users.primary' => 'Primary admin (set in config, keyfile or env)',
+			'web.settings.users.lastLogin' => ({required Object {when}) => 'Last login ${{when}}',
+			'web.settings.users.neverLoggedIn' => 'Never logged in',
+			'web.settings.users.enable' => 'Enable',
+			'web.settings.users.disable' => 'Disable',
+			'web.settings.users.resetPassword' => 'Reset password',
+			'web.settings.users.resetPrompt' => ({required Object {user}) => 'New password for ${{user}}',
+			'web.settings.users.passwordReset' => 'Password reset; the user must sign in again',
+			'web.settings.users.delete' => 'Delete',
+			'web.settings.users.deleteConfirm' => ({required Object {user}) => 'Delete user ${{user}}? Their sessions stay.',
 			'web.settings.changeCredentials.title' => 'Change credentials',
 			'web.settings.changeCredentials.description' => 'Verify your current password, then pick new credentials. All other signed-in sessions will be revoked.',
 			'web.settings.changeCredentials.currentPassword' => 'Current password',
@@ -22379,6 +22518,8 @@ extension on Translations {
 			'web.knowledge.kb.librarian.button' => 'Manage KB with AI',
 			'web.knowledge.kb.librarian.hint' => 'Launch a cross-page AI librarian that can organize, create and edit any knowledge page',
 			'web.knowledge.kb.librarian.launchedToast' => 'KB Librarian session started',
+			_ => null,
+		} ?? switch (path) {
 			'web.knowledge.kb.librarian.title' => 'Launch KB Librarian',
 			'web.knowledge.kb.librarian.dialogHint' => 'Pick the cloud agent that will organize your knowledge base. It gets read + write tools across all KB pages.',
 			'web.knowledge.kb.librarian.provider' => 'Cloud agent',
@@ -22404,8 +22545,6 @@ extension on Translations {
 			'web.knowledge.distill.tab' => 'Distillation',
 			'web.knowledge.distill.intro' => 'A SKILL is a proven, repeatable PROCEDURE distilled from your real work. The experience compiler mines session journals ACROSS projects, clusters similar work, and only drafts a candidate when the same procedure SUCCEEDED in 2+ sessions — every evidence quote is verified verbatim against the journal. Candidates are ranked by recurrence × the manual procedure\'s time cost, so what saves the most time distills first; fully mechanical procedures also compile to an executable run.sh with a validation step.',
 			'web.knowledge.distill.playbooks' => 'Playbooks — distilled, awaiting review',
-			_ => null,
-		} ?? switch (path) {
 			'web.knowledge.distill.playbooksHint' => 'Every candidate passed the gates: ≥2 successful sessions, verified evidence quotes, ≥3 concrete steps. Ranked by time saved (recurrence × manual minutes). Promote what you\'ll reuse, discard the rest.',
 			'web.knowledge.distill.playbooksEmpty' => 'Nothing mined yet — candidates appear once the same procedure succeeds in two or more sessions.',
 			'web.knowledge.distill.skills' => 'Skills — active, injected at spawn',
@@ -22893,6 +23032,8 @@ extension on Translations {
 			'sessions.terminal.attachments.clear' => 'Clear all',
 			'sessions.terminal.attachments.remove' => ({required Object name}) => 'Remove ${name}',
 			'sessions.terminal.connection.connecting' => 'Connecting…',
+			_ => null,
+		} ?? switch (path) {
 			'sessions.terminal.connection.connected' => 'Connected',
 			'sessions.terminal.connection.reconnecting' => 'Reconnecting…',
 			'sessions.terminal.connection.reconnectingWithError' => ({required Object error}) => 'Reconnecting (${error})…',
@@ -22918,8 +23059,6 @@ extension on Translations {
 			'sessions.action.errors.delete' => ({required Object error}) => 'Delete failed: ${error}',
 			'sessions.dirPicker.parent' => 'Parent',
 			'sessions.dirPicker.newFolder' => 'New folder',
-			_ => null,
-		} ?? switch (path) {
 			'sessions.dirPicker.useThisFolder' => 'Use this folder',
 			'sessions.dirPicker.loading' => 'Loading…',
 			'sessions.dirPicker.empty' => 'No subfolders here.\nPick this folder, or create a new one.',
@@ -23375,6 +23514,7 @@ extension on Translations {
 			'memoryWorkers.cliCodex' => 'Codex (codex exec)',
 			'memoryWorkers.cliAntigravity' => 'Antigravity (agy --print)',
 			'memoryWorkers.cliGrok' => 'Grok (grok)',
+			'memoryWorkers.cliMuse' => 'Muse Code (muse)',
 			'memoryWorkers.cliOpencode' => 'OpenCode (opencode run)',
 			'memoryWorkers.modelLabel' => 'Model',
 			'memoryWorkers.modelCliDefault' => 'CLI default (latest)',
@@ -23406,6 +23546,8 @@ extension on Translations {
 			'memoryWorkers.tasks.planDrift.label' => 'Plan drift detector',
 			'memoryWorkers.tasks.planDrift.description' => 'After each session ends, checks whether the project plan needs updating and files a proposal. Fits an agent worker for richer reasoning.',
 			'memoryWorkers.tasks.conflictDetector.label' => 'Cross-layer conflict detector',
+			_ => null,
+		} ?? switch (path) {
 			'memoryWorkers.tasks.conflictDetector.description' => 'Daily scan that finds contradictions between facts / plan / goal / journal. Higher-quality model = fewer false positives.',
 			'memoryWorkers.tasks.capture.label' => 'Capture engine',
 			'memoryWorkers.tasks.capture.description' => 'Per-trigger fact extraction from session transcripts. Agent mode gives noticeably better facts on long sessions; summarizer mode is cheap and local.',
@@ -23432,8 +23574,6 @@ extension on Translations {
 			'project.title' => 'Project',
 			'project.pickFirst' => 'Pick a project first.',
 			'project.health.title' => ({required Object days}) => 'Memory health — last ${days} days',
-			_ => null,
-		} ?? switch (path) {
 			'project.health.subtitle' => 'Aggregate signals across both memory subsystems for this project.',
 			'project.health.newFacts' => 'New facts',
 			'project.health.newFactsHint' => ({required Object total}) => '${total} stored in total',
@@ -23902,6 +24042,11 @@ extension on Translations {
 			'channels.kinds.feishu.appSecretPlaceholder' => 'Application credential secret',
 			'channels.kinds.feishu.verificationTokenLabel' => 'Verification token',
 			'channels.kinds.feishu.verificationTokenHint' => 'From Event Subscriptions → Verification Token. When set, opendray rejects webhooks with a different token.',
+			'channels.kinds.feishu.encryptKeyLabel' => 'Encrypt key',
+			'channels.kinds.feishu.encryptKeyHint' => 'Required when Events and callbacks → Encryption Strategy has an Encrypt Key. opendray decrypts AES-256-CBC events with it.',
+			'channels.kinds.feishu.apiBaseLabel' => 'API base',
+			'channels.kinds.feishu.apiBasePlaceholder' => 'https://open.larksuite.com',
+			'channels.kinds.feishu.apiBaseHint' => 'Lark International: https://open.larksuite.com · Feishu China: leave blank (defaults to https://open.feishu.cn).',
 			'channels.kinds.feishu.chatIdLabel' => 'Default chat ID (oc_…)',
 			'channels.kinds.feishu.chatIdPlaceholder' => 'oc_xxxxxxxxxx (optional)',
 			'channels.kinds.dingtalk.description' => 'Custom group robot. Outbound only. Group chat → Robots → Add → Sign mode → copy webhook + secret.',
@@ -23915,6 +24060,8 @@ extension on Translations {
 			'channels.kinds.wecom.webhookUrlLabel' => 'Or full webhook URL',
 			'onboarding.gatewayLabel' => 'Gateway URL',
 			'onboarding.gatewayHint' => 'https://opendray.example.com',
+			_ => null,
+		} ?? switch (path) {
 			'onboarding.kContinue' => 'Continue',
 			'skills.title' => 'Skills',
 			'skills.newSkill' => 'New skill',
@@ -23946,8 +24093,6 @@ extension on Translations {
 			'skills.newSkillTitle' => 'New skill',
 			'skills.customizeTitle' => ({required Object id}) => 'Customize ${id}',
 			'skills.editTitle' => ({required Object id}) => 'Edit ${id}',
-			_ => null,
-		} ?? switch (path) {
 			'skills.resetTooltip' => 'Reset to built-in',
 			'skills.deleteTooltip' => 'Delete',
 			'skills.saving' => 'Saving…',
@@ -24429,6 +24574,8 @@ extension on Translations {
 			'settings.serverSettings.fields.preventIdleSleep' => 'Idle sleep',
 			'settings.serverSettings.fields.preventIdleSleepHelper' => 'A sleeping Mac takes its network down, so the gateway stops answering from phone and web. "Stay awake on wall power" is the default and keeps it reachable (the screen still turns off). "Sleep, wake on traffic" saves power but needs Wake for network access, and the first request after a sleep is slow. macOS only.',
 			'settings.serverSettings.fields.sleepModeAc' => 'Stay awake on wall power',
+			_ => null,
+		} ?? switch (path) {
 			'settings.serverSettings.fields.sleepModeAlways' => 'Stay awake on any power',
 			'settings.serverSettings.fields.sleepModeOnDemand' => 'Sleep, wake on traffic',
 			'settings.serverSettings.fields.sleepModeOff' => 'Don\'t touch power',
@@ -24460,8 +24607,6 @@ extension on Translations {
 			'memoryQuarantine.actionFailed' => ({required Object error}) => 'Action failed: ${error}',
 			'memoryQuarantine.expires' => ({required Object date}) => 'expires ${date}',
 			'memoryQuarantine.countBadge' => ({required Object count}) => '${count} pending',
-			_ => null,
-		} ?? switch (path) {
 			'cortexHub.title' => 'Cortex',
 			'cortexHub.subtitle' => 'The experience flywheel: Memory → Brief → Knowledge, fed back into every session.',
 			'cortexHub.idleBadge' => ({required Object days}) => 'idle ${days}d',

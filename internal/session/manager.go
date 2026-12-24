@@ -708,6 +708,7 @@ func (m *Manager) Create(ctx context.Context, req CreateRequest) (Session, error
 		ParentSessionID:      req.ParentSessionID,
 		Origin:               origin,
 		IntegrationID:        req.integrationID,
+		Owner:                req.owner,
 		KBAdmin:              req.kbAdmin,
 		StartedAt:            time.Now().UTC(),
 	}
@@ -1020,6 +1021,18 @@ func (m *Manager) spawn(ctx context.Context, sess Session, reactivate bool) (*ru
 			if sess.ProviderID == "grok" && !GrokAccountSwitchFromContext(ctx) {
 				prepareCtx = WithGrokContinue(prepareCtx)
 			}
+			// Muse: on restart, resume the work dir's most recent prompted
+			// session by its exact UUID so stop/start keeps the
+			// conversation. Muse records sessions per workspace root, which
+			// is the physical work dir the session spawns in. muse refuses
+			// to resume a session that was opened but never prompted, so
+			// museResumableSession only returns one with at least one turn;
+			// otherwise the restart starts fresh.
+			if sess.ProviderID == "muse" {
+				if id := museResumableSession(ctx, p.Executable, workDir); id != "" {
+					prepareCtx = WithMuseResumeSession(prepareCtx, id)
+				}
+			}
 			// OpenCode: resume the working dir's conversation with
 			// --session so a restart keeps the chat. The switch path
 			// pre-sets the id (or deliberately omits it when the operator
@@ -1066,6 +1079,9 @@ func (m *Manager) spawn(ctx context.Context, sess Session, reactivate bool) (*ru
 	userArgs := sess.Args
 	if sess.Origin == OriginIntegration {
 		userArgs = stripInjectionFlags(userArgs)
+		if sess.ProviderID == "muse" {
+			userArgs = stripMuseInjectionArgs(userArgs)
+		}
 	}
 
 	// User-supplied spawn args take precedence over provider-config-derived
@@ -2301,13 +2317,19 @@ var injectionBoolFlags = map[string]bool{
 // grok permits --rules at most once per invocation, and the Prepare-level
 // coalesce cannot see userArgs (they are appended after Prepare runs), so
 // a caller-supplied --rules would otherwise reintroduce the duplicate and
-// fail the spawn. The pass is a no-op for well-formed non-grok arg lists.
+// fail the spawn. Muse gets the same pass for its single
+// `-c run.developer_prompt` slot (CoalesceMuseDeveloperPrompt). Both passes
+// are no-ops for well-formed arg lists of other providers.
 func finalizeSpawnArgs(providerID string, providerArgs, extraArgs, userArgs []string) []string {
 	args := append([]string(nil), providerArgs...)
 	args = append(args, extraArgs...)
 	args = append(args, userArgs...)
-	if providerID == "grok" {
+	switch providerID {
+	case "grok":
 		args = CoalesceRulesArgs(args)
+	case "muse":
+		args = CoalesceMuseDeveloperPrompt(args)
+		args = dropMuseResumeWithoutSessionLog(args)
 	}
 	return args
 }

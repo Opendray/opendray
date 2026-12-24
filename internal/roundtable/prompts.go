@@ -24,6 +24,8 @@ func vendorLabel(provider string) string {
 		// Provider-agnostic — the actual model family depends on the seat's
 		// configured provider/model, so name the CLI itself.
 		return "OpenCode"
+	case "muse":
+		return "Meta Muse"
 	}
 	return provider
 }

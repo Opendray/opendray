@@ -105,9 +105,12 @@
           "titleTerminate": "Terminate and remove",
           "titleRemove": "Remove",
           "claudeAccountTitle": "Claude account: {label}",
-          "worktreeTitle": "Isolated worktree session on branch {branch}"
+          "worktreeTitle": "Isolated worktree session on branch {branch}",
+          "ownerTitle": "Started by {{owner}}"
         },
-        "deleteFailedToast": "Delete failed"
+        "deleteFailedToast": "Delete failed",
+        "showAll": "All",
+        "showMine": "Mine"
       },
       "tabs": {
         "closeAria": "Close tab and remove session",
@@ -200,6 +203,7 @@
         "bypassAntigravity": "Bypass permissions / YOLO (--dangerously-skip-permissions)",
         "bypassOpencode": "Bypass permissions (--dangerously-skip-permissions)",
         "bypassGrok": "Bypass permissions / YOLO (--always-approve)",
+        "bypassMuse": "Bypass permissions / YOLO (--yolo)",
         "bypassOnHint": "This session will run with elevated autonomy.",
         "bypassOffHint": "Off — confirmations and prompts behave normally.",
         "errorPickProvider": "Pick a provider.",
@@ -642,6 +646,7 @@
       "cliCodex": "Codex (codex exec)",
       "cliAntigravity": "Antigravity (agy --print)",
       "cliGrok": "Grok (grok)",
+      "cliMuse": "Muse Code (muse)",
       "cliOpencode": "OpenCode (opencode run)",
       "infraGateOff": "{label} routing is saved, but its feature gate is OFF in Server Settings — nothing will run until you enable it there.",
       "infraGateOpen": "Enable it",
@@ -2719,7 +2724,8 @@
         "font": "Font size",
         "account": "Account",
         "status": "Status",
-        "about": "About"
+        "about": "About",
+        "users": "Users"
       },
       "health": {
         "connecting": "connecting…",
@@ -2757,6 +2763,29 @@
         "username": "Username",
         "tokenExpires": "Token expires",
         "changeCredentials": "Change credentials"
+      },
+      "users": {
+        "title": "Users",
+        "description": "Logins for this opendray. Members use sessions and projects; admins also manage users, integrations, plugins, backups and server settings. Roles do not isolate users: every login sees every project and session.",
+        "username": "Username",
+        "displayName": "Display name",
+        "password": "Password",
+        "add": "Add user",
+        "created": "User {{user}} created",
+        "roles": {
+          "admin": "Admin",
+          "member": "Member"
+        },
+        "primary": "Primary admin (set in config, keyfile or env)",
+        "lastLogin": "Last login {{when}}",
+        "neverLoggedIn": "Never logged in",
+        "enable": "Enable",
+        "disable": "Disable",
+        "resetPassword": "Reset password",
+        "resetPrompt": "New password for {{user}}",
+        "passwordReset": "Password reset; the user must sign in again",
+        "delete": "Delete",
+        "deleteConfirm": "Delete user {{user}}? Their sessions stay."
       },
       "changeCredentials": {
         "title": "Change credentials",
@@ -4425,6 +4454,7 @@
     "cliCodex": "Codex (codex exec)",
     "cliAntigravity": "Antigravity (agy --print)",
     "cliGrok": "Grok (grok)",
+    "cliMuse": "Muse Code (muse)",
     "cliOpencode": "OpenCode (opencode run)",
     "modelLabel": "Model",
     "modelCliDefault": "CLI default (latest)",
@@ -5058,6 +5088,11 @@
         "appSecretPlaceholder": "Application credential secret",
         "verificationTokenLabel": "Verification token",
         "verificationTokenHint": "From Event Subscriptions → Verification Token. When set, opendray rejects webhooks with a different token.",
+        "encryptKeyLabel": "Encrypt key",
+        "encryptKeyHint": "Required when Events and callbacks → Encryption Strategy has an Encrypt Key. opendray decrypts AES-256-CBC events with it.",
+        "apiBaseLabel": "API base",
+        "apiBasePlaceholder": "https://open.larksuite.com",
+        "apiBaseHint": "Lark International: https://open.larksuite.com · Feishu China: leave blank (defaults to https://open.feishu.cn).",
         "chatIdLabel": "Default chat ID (oc_…)",
         "chatIdPlaceholder": "oc_xxxxxxxxxx (optional)"
       },

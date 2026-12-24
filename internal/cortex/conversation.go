@@ -64,10 +64,10 @@ type Conversation struct {
 // provider (empty = no cloud-agent override). It lists the cloud-agent
 // providers the Cortex conversation worker can actually drive headlessly and
 // must stay in sync with the worker fabric's AgentWorker.Run/buildCommand
-// switch (claude / codex / antigravity / grok / opencode).
+// switch (claude / codex / antigravity / grok / opencode / muse).
 func validConvProvider(p string) bool {
 	switch p {
-	case "", "claude", "codex", "antigravity", "grok", "opencode":
+	case "", "claude", "codex", "antigravity", "grok", "opencode", "muse":
 		return true
 	}
 	return false

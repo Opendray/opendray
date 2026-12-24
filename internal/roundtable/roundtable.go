@@ -1,6 +1,6 @@
 // Package roundtable implements the Round Table (experimental): a
 // cross-vendor AI GROUP CHAT. Members are the seated providers
-// (claude / codex / antigravity / grok / opencode — the providers with a
+// (claude / codex / antigravity / grok / opencode / muse — the providers with a
 // headless worker path) plus the operator. Everyone posts into one shared
 // thread; the operator
 // @mentions the members who should reply, and each mentioned member reads
@@ -88,7 +88,7 @@ var ErrNotFound = errors.New("roundtable: not found")
 // a headless worker path, so provider is constrained to the same set the
 // worker fabric's AgentWorker.buildCommand switch supports.
 type Seat struct {
-	Provider  string `json:"provider"`             // claude | codex | antigravity | grok | opencode
+	Provider  string `json:"provider"`             // claude | codex | antigravity | grok | opencode | muse
 	Model     string `json:"model,omitempty"`      // optional CLI model pin
 	AccountID string `json:"account_id,omitempty"` // claude multi-account pin
 	// Persona is an optional per-seat role / system instruction (e.g. "you are
@@ -99,11 +99,11 @@ type Seat struct {
 
 // validSeatProvider mirrors the worker's AgentWorker.buildCommand switch —
 // every provider with a headless path can be a seat: claude / codex /
-// antigravity / grok / opencode. A standalone gemini seat has no headless
+// antigravity / grok / opencode / muse. A standalone gemini seat has no headless
 // path yet.
 func validSeatProvider(p string) bool {
 	switch p {
-	case "claude", "codex", "antigravity", "grok", "opencode":
+	case "claude", "codex", "antigravity", "grok", "opencode", "muse":
 		return true
 	}
 	return false
@@ -134,7 +134,7 @@ func normalizeSeats(seats []Seat) ([]Seat, error) {
 	for _, s := range seats {
 		s.Provider = strings.TrimSpace(s.Provider)
 		if !validSeatProvider(s.Provider) {
-			return nil, fmt.Errorf("roundtable: seat provider %q is not supported (want claude|codex|antigravity|grok|opencode)", s.Provider)
+			return nil, fmt.Errorf("roundtable: seat provider %q is not supported (want claude|codex|antigravity|grok|opencode|muse)", s.Provider)
 		}
 		if seen[s.Provider] {
 			return nil, fmt.Errorf("roundtable: duplicate seat provider %q", s.Provider)

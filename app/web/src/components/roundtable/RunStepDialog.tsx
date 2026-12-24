@@ -29,6 +29,7 @@ const BYPASS_FLAGS: Record<string, string[]> = {
   antigravity: ['--dangerously-skip-permissions'],
   opencode: ['--dangerously-skip-permissions'],
   grok: ['--always-approve'],
+  muse: ['--yolo'],
 }
 
 const DEFAULT_ACCOUNT = '__default__'

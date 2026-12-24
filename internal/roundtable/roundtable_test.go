@@ -127,7 +127,7 @@ func TestNormalizeSeats(t *testing.T) {
 }
 
 func TestValidSeatProvider(t *testing.T) {
-	for _, p := range []string{"claude", "codex", "antigravity", "grok", "opencode"} {
+	for _, p := range []string{"claude", "codex", "antigravity", "grok", "opencode", "muse"} {
 		if !validSeatProvider(p) {
 			t.Errorf("%q should be valid", p)
 		}
@@ -211,5 +211,11 @@ func TestParseMentions_OnlySeatedProvidersAddressed(t *testing.T) {
 	got := parseMentions("@codex @claude", seats)
 	if !reflect.DeepEqual(got, []string{"claude"}) {
 		t.Errorf("only seated members should be addressable; got %v", got)
+	}
+}
+
+func TestVendorLabel_Muse(t *testing.T) {
+	if got := vendorLabel("muse"); got != "Meta Muse" {
+		t.Errorf("vendorLabel(muse) = %q, want Meta Muse", got)
 	}
 }
