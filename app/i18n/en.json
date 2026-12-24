@@ -219,6 +219,7 @@
         "bypassOnHint": "This session will run with elevated autonomy.",
         "bypassOffHint": "Off — confirmations and prompts behave normally.",
         "bypassOffHintClaude": "Off — Claude runs in auto mode: a second Claude approves or blocks each tool call, and you get an \"Approval needed\" alert if it has to ask.",
+        "bypassOffHintClaudeMode": "Off — Claude uses the provider's Permission Mode ({mode}), set in Settings › Providers.",
         "errorPickProvider": "Pick a provider.",
         "errorCwdRequired": "cwd is required.",
         "cancel": "Cancel",

@@ -79,6 +79,12 @@ export function SpawnDialog({
     queryFn: listProviders,
     enabled: open,
   })
+  // Unticked, the session gets no permission flag, so Claude runs in the
+  // provider's Permission Mode (Settings › Providers), or its own default
+  // (auto) when none is set. The off hint names the mode that applies.
+  const claudePermissionMode =
+    (providers?.find((p) => p.manifest.id === 'claude')?.config
+      ?.permissionMode as string | undefined) || 'auto'
 
   const [providerId, setProviderId] = useState<string>('')
   const [accountId, setAccountId] = useState<string>('')
@@ -440,11 +446,13 @@ export function SpawnDialog({
                 <span className="block text-muted-foreground mt-0.5 text-[11px]">
                   {bypassEnabled
                     ? t('web.sessions.spawn.bypassOnHint')
-                    : t(
-                        providerId === 'claude'
-                          ? 'web.sessions.spawn.bypassOffHintClaude'
-                          : 'web.sessions.spawn.bypassOffHint',
-                      )}
+                    : providerId !== 'claude'
+                      ? t('web.sessions.spawn.bypassOffHint')
+                      : claudePermissionMode === 'auto'
+                        ? t('web.sessions.spawn.bypassOffHintClaude')
+                        : t('web.sessions.spawn.bypassOffHintClaudeMode', {
+                            mode: claudePermissionMode,
+                          })}
                 </span>
               </span>
             </label>

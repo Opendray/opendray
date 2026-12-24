@@ -216,6 +216,7 @@
         "bypassOnHint": "Esta session se ejecutará con autonomía elevada.",
         "bypassOffHint": "Desactivado. Las confirmaciones y los prompts se comportan con normalidad.",
         "bypassOffHintClaude": "Desactivado: Claude se ejecuta en modo auto. Un segundo Claude aprueba o bloquea cada llamada a herramientas y recibes una alerta \"Se necesita aprobación\" si tiene que preguntar.",
+        "bypassOffHintClaudeMode": "Desactivado: Claude usa el modo de permisos del proveedor ({mode}), configurado en Ajustes › Proveedores.",
         "errorPickProvider": "Elige un proveedor.",
         "errorCwdRequired": "cwd es obligatorio.",
         "cancel": "Cancelar",
