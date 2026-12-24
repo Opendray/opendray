@@ -10,6 +10,43 @@ for the full rationale and what triggers a major bump.
 
 ## [Unreleased]
 
+## [v2.21.0], 2026-12-24
+
+### Added
+
+- Claude sessions can run in Claude Code auto mode, where a second
+  Claude approves or blocks each tool call. Leaving "Bypass permission
+  prompts" unticked when starting a session now means auto mode, and
+  ticking it still skips every check. In Settings › Providers, Claude's
+  Bypass Permissions switch is now a Permission Mode choice (auto,
+  manual, accept edits only, or bypass). Configs saved with bypass on
+  keep running in bypass. Integrations get `auto` as a third
+  `permission_mode` next to `default` and `bypass`; other providers
+  treat it as `default`. Existing sessions keep their saved flags.
+  (#595)
+- A session waiting on a permission prompt now sends an "Approval
+  needed" card to your channels, showing the command being asked about,
+  in place of the idle card. This also covers integration sessions,
+  whose other notifications stay with the integration. (#595)
+- Sessions can be stopped or deleted in bulk on the web and in the
+  mobile app: turn on selection mode in the session list, pick
+  sessions, then Stop or Delete. (#594)
+- The Feishu channel works with Lark International
+  (`open.larksuite.com`) and decrypts encrypted event payloads. (#590)
+
+### Fixed
+
+- In the iOS app, typing with a Chinese IME in the terminal shows the
+  candidate bar again instead of committing raw pinyin. (#589)
+- Feishu and Lark card commands such as `/list`, `/menu` and `/panel`
+  reply again. They failed because the cards used a container Lark no
+  longer accepts. (#591)
+- The gateway trusts forwarded client IP headers only from a proxy on
+  the same host (for example cloudflared), so a direct client can no
+  longer spoof the IP shown in logs and passed to integrations. (#592)
+- Stopping the Telegram channel now waits for its command-publishing
+  request to finish. (#593)
+
 ## [v2.20.0], 2026-12-20
 
 ### Added
