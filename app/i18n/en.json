@@ -5088,6 +5088,11 @@
         "appSecretPlaceholder": "Application credential secret",
         "verificationTokenLabel": "Verification token",
         "verificationTokenHint": "From Event Subscriptions → Verification Token. When set, opendray rejects webhooks with a different token.",
+        "encryptKeyLabel": "Encrypt key",
+        "encryptKeyHint": "Required when Events and callbacks → Encryption Strategy has an Encrypt Key. opendray decrypts AES-256-CBC events with it.",
+        "apiBaseLabel": "API base",
+        "apiBasePlaceholder": "https://open.larksuite.com",
+        "apiBaseHint": "Lark International: https://open.larksuite.com · Feishu China: leave blank (defaults to https://open.feishu.cn).",
         "chatIdLabel": "Default chat ID (oc_…)",
         "chatIdPlaceholder": "oc_xxxxxxxxxx (optional)"
       },
