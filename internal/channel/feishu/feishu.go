@@ -613,14 +613,6 @@ func renderCard(card *channel.Card) map[string]any {
 	return out
 }
 
-func btnRow(row []channel.ButtonOption) []map[string]any {
-	out := make([]map[string]any, 0, len(row))
-	for _, b := range row {
-		out = append(out, singleBtn(b))
-	}
-	return out
-}
-
 func singleBtn(b channel.ButtonOption) map[string]any {
 	t := "default"
 	switch b.Style {
