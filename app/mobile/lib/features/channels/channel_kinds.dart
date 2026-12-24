@@ -204,6 +204,21 @@ List<ChannelKind> channelKindsList() => [
             hint: t.channels.kinds.feishu.verificationTokenHint,
           ),
           ChannelField(
+            name: 'encrypt_key',
+            label: t.channels.kinds.feishu.encryptKeyLabel,
+            type: ChannelFieldType.password,
+            optional: true,
+            hint: t.channels.kinds.feishu.encryptKeyHint,
+          ),
+          ChannelField(
+            name: 'api_base',
+            label: t.channels.kinds.feishu.apiBaseLabel,
+            type: ChannelFieldType.text,
+            optional: true,
+            placeholder: t.channels.kinds.feishu.apiBasePlaceholder,
+            hint: t.channels.kinds.feishu.apiBaseHint,
+          ),
+          ChannelField(
             name: 'chat_id',
             label: t.channels.kinds.feishu.chatIdLabel,
             type: ChannelFieldType.text,

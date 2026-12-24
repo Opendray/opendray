@@ -20,11 +20,19 @@ package feishu
 import (
 	"bytes"
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -36,6 +44,14 @@ const (
 	httpTimeout = 30 * time.Second
 	tokenSlack  = 5 * time.Minute // refresh this much before expiry
 )
+
+// knownAPIHosts restricts the channel-config api_base to Feishu/Lark's
+// official API origins. The operator env override remains available for
+// proxies and local development.
+var knownAPIHosts = map[string]bool{
+	"open.feishu.cn":     true,
+	"open.larksuite.com": true,
+}
 
 // Test seam.
 var apiBaseOverride = ""
@@ -53,7 +69,24 @@ type config struct {
 	AppID             string `json:"app_id"`
 	AppSecret         string `json:"app_secret"`
 	VerificationToken string `json:"verification_token,omitempty"`
+	EncryptKey        string `json:"encrypt_key,omitempty"`
+	APIBase           string `json:"api_base,omitempty"`
 	ChatID            string `json:"chat_id,omitempty"`
+}
+
+// webhookEnvelope is the shared top-level shape of Feishu/Lark webhook
+// requests: URL verification, v2 event envelopes and encrypted payloads.
+type webhookEnvelope struct {
+	Type      string `json:"type"`
+	Challenge string `json:"challenge"`
+	Token     string `json:"token"`
+	Schema    string `json:"schema"`
+	Encrypt   string `json:"encrypt"`
+	Header    struct {
+		Token     string `json:"token"`
+		EventType string `json:"event_type"`
+	} `json:"header"`
+	Event json.RawMessage `json:"event"`
 }
 
 // ReplyCtx routes a Feishu outbound back to the right thread.
@@ -63,10 +96,11 @@ type ReplyCtx struct {
 }
 
 type Feishu struct {
-	id     string
-	cfg    config
-	log    *slog.Logger
-	client *http.Client
+	id      string
+	cfg     config
+	baseURL string
+	log     *slog.Logger
+	client  *http.Client
 
 	mu       sync.Mutex
 	cancel   context.CancelFunc
@@ -88,12 +122,58 @@ func New(id string, raw json.RawMessage, log *slog.Logger) (channel.Channel, err
 	if log == nil {
 		log = slog.Default()
 	}
+	// Lark International uses https://open.larksuite.com while Feishu
+	// (China) uses https://open.feishu.cn. Prefer the channel's explicit
+	// api_base, then an operator env override, then the package default.
+	// Leaving it empty preserves the apiBaseOverride seam used by tests.
+	base := strings.TrimSpace(cfg.APIBase)
+	if base != "" {
+		normalized, err := normalizeAPIBase(base, false)
+		if err != nil {
+			return nil, fmt.Errorf("feishu: api_base: %w", err)
+		}
+		base = normalized
+	} else if envBase := strings.TrimSpace(os.Getenv("OPENDRAY_FEISHU_API_BASE")); envBase != "" {
+		normalized, err := normalizeAPIBase(envBase, true)
+		if err != nil {
+			return nil, fmt.Errorf("feishu: OPENDRAY_FEISHU_API_BASE: %w", err)
+		}
+		base = normalized
+	}
 	return &Feishu{
-		id:     id,
-		cfg:    cfg,
-		log:    log.With("channel", "feishu", "channel_id", id),
-		client: &http.Client{Timeout: httpTimeout},
+		id:      id,
+		cfg:     cfg,
+		baseURL: base,
+		log:     log.With("channel", "feishu", "channel_id", id),
+		client:  &http.Client{Timeout: httpTimeout},
 	}, nil
+}
+
+// normalizeAPIBase validates and canonicalises an API origin. Channel
+// config is restricted to the official Feishu/Lark hosts (an admin can
+// otherwise point app_secret at an arbitrary endpoint); operator env
+// overrides may target another http(s) origin for proxies/tests.
+func normalizeAPIBase(raw string, allowAnyHost bool) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return "", errors.New("must be an http(s) origin without credentials, query or fragment")
+	}
+	if u.Scheme != "https" && (!allowAnyHost || u.Scheme != "http") {
+		return "", errors.New("must use https")
+	}
+	if !allowAnyHost {
+		if !knownAPIHosts[strings.ToLower(u.Hostname())] || u.Port() != "" || (u.Path != "" && u.Path != "/") {
+			return "", errors.New("must be https://open.feishu.cn or https://open.larksuite.com")
+		}
+	}
+	return strings.TrimRight(u.String(), "/"), nil
+}
+
+func (f *Feishu) apiURL(path string) string {
+	if f.baseURL != "" {
+		return f.baseURL + path
+	}
+	return apiURL(path)
 }
 
 func (f *Feishu) ID() string          { return f.id }
@@ -142,20 +222,33 @@ func (f *Feishu) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.Body.Close()
 
-	var probe struct {
-		Type      string `json:"type"`
-		Challenge string `json:"challenge"`
-		Token     string `json:"token"`
-		Schema    string `json:"schema"`
-		Header    struct {
-			Token     string `json:"token"`
-			EventType string `json:"event_type"`
-		} `json:"header"`
-		Event json.RawMessage `json:"event"`
-	}
+	var probe webhookEnvelope
 	if err := json.Unmarshal(body, &probe); err != nil {
 		http.Error(w, "invalid json", http.StatusBadRequest)
 		return
+	}
+	// When an Encrypt Key is configured in Events and callbacks →
+	// Encryption Strategy, Lark/Feishu wraps the payload as
+	// {"encrypt":"<base64 AES-256-CBC>"}. Decrypt before handling URL
+	// verification or events so encrypted apps work.
+	if probe.Encrypt != "" {
+		if f.cfg.EncryptKey == "" {
+			http.Error(w, "encrypted webhook but no encrypt_key configured", http.StatusBadRequest)
+			return
+		}
+		plain, err := decryptEvent(f.cfg.EncryptKey, probe.Encrypt)
+		if err != nil {
+			f.log.Warn("feishu webhook decrypt failed", "err", err)
+			http.Error(w, "invalid encrypted payload", http.StatusBadRequest)
+			return
+		}
+		body = plain
+		probe = webhookEnvelope{}
+		if err := json.Unmarshal(body, &probe); err != nil {
+			f.log.Warn("feishu decrypted payload decode failed", "err", err)
+			http.Error(w, "invalid decrypted json", http.StatusBadRequest)
+			return
+		}
 	}
 
 	// URL verification (legacy v1 envelope).
@@ -370,7 +463,7 @@ func (f *Feishu) callJSON(ctx context.Context, method, path, token string, body 
 			return err
 		}
 	}
-	req, err := http.NewRequestWithContext(ctx, method, apiURL(path), bytes.NewReader(raw))
+	req, err := http.NewRequestWithContext(ctx, method, f.apiURL(path), bytes.NewReader(raw))
 	if err != nil {
 		return err
 	}
@@ -405,6 +498,41 @@ func (f *Feishu) callJSON(ctx context.Context, method, path, token string, body 
 		return fmt.Errorf("feishu %s: code=%d %s", path, probe.Code, probe.Msg)
 	}
 	return nil
+}
+
+// decryptEvent decrypts a Feishu/Lark encrypted payload: base64 decode →
+// first 16 bytes IV → AES-256-CBC decrypt with SHA-256(encrypt_key) →
+// strip PKCS#7 padding.
+func decryptEvent(encryptKey, ciphertext string) ([]byte, error) {
+	raw, err := base64.StdEncoding.DecodeString(ciphertext)
+	if err != nil {
+		raw, err = base64.RawStdEncoding.DecodeString(ciphertext)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if len(raw) < 2*aes.BlockSize || len(raw)%aes.BlockSize != 0 {
+		return nil, errors.New("invalid encrypted payload length")
+	}
+	key := sha256.Sum256([]byte(encryptKey))
+	block, err := aes.NewCipher(key[:])
+	if err != nil {
+		return nil, err
+	}
+	iv := raw[:aes.BlockSize]
+	ct := raw[aes.BlockSize:]
+	plain := make([]byte, len(ct))
+	cipher.NewCBCDecrypter(block, iv).CryptBlocks(plain, ct)
+	pad := int(plain[len(plain)-1])
+	if pad == 0 || pad > aes.BlockSize || pad > len(plain) {
+		return nil, errors.New("invalid padding")
+	}
+	for _, b := range plain[len(plain)-pad:] {
+		if int(b) != pad {
+			return nil, errors.New("invalid padding")
+		}
+	}
+	return plain[:len(plain)-pad], nil
 }
 
 // renderCard turns our Card into a Feishu interactive Card v2 JSON.
