@@ -10,6 +10,19 @@ for the full rationale and what triggers a major bump.
 
 ## [Unreleased]
 
+## [v2.21.1], 2026-12-24
+
+### Fixed
+
+- A Claude provider config saved before v2.21.0 with Bypass Permissions
+  on now shows Permission Mode as `bypassPermissions` in Settings ›
+  Providers. It showed blank on the web, and saving it from the mobile
+  app silently switched the provider to auto mode. Migration 0101
+  rewrites the old setting into the new one. (#597)
+- When "Bypass permission prompts" is unticked, the new-session hint
+  names the Claude provider's actual Permission Mode instead of always
+  saying auto mode. (#597)
+
 ## [v2.21.0], 2026-12-24
 
 ### Added
