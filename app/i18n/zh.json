@@ -216,6 +216,7 @@
         "bypassOnHint": "本次会话将以更高的自主权运行。",
         "bypassOffHint": "关闭 — 确认与提示按正常流程处理。",
         "bypassOffHintClaude": "关闭 — Claude 以自动模式运行：由第二个 Claude 批准或拦截每次工具调用；需要询问时你会收到“需要审批”提醒。",
+        "bypassOffHintClaudeMode": "关闭 — Claude 使用提供方的权限模式（{mode}），可在 设置 › 提供方 中更改。",
         "errorPickProvider": "请选择一个 Provider。",
         "errorCwdRequired": "请填写工作目录。",
         "cancel": "取消",
