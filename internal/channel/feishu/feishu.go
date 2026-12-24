@@ -158,7 +158,7 @@ func normalizeAPIBase(raw string, allowAnyHost bool) (string, error) {
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return "", errors.New("must be an http(s) origin without credentials, query or fragment")
 	}
-	if u.Scheme != "https" && !(allowAnyHost && u.Scheme == "http") {
+	if u.Scheme != "https" && (!allowAnyHost || u.Scheme != "http") {
 		return "", errors.New("must use https")
 	}
 	if !allowAnyHost {
