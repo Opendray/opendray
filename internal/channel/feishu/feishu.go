@@ -358,7 +358,25 @@ func (f *Feishu) SendCard(ctx context.Context, msg channel.ChannelMessage, card 
 	}
 	rendered := renderCard(card)
 	raw, _ := json.Marshal(rendered)
-	return f.send(ctx, target, "interactive", string(raw))
+	if err := f.send(ctx, target, "interactive", string(raw)); err == nil {
+		return nil
+	} else {
+		// A rejected card used to leave chat commands looking completely
+		// silent (the Hub only logs the error). Fall back to the card's
+		// plain-text rendering so /list, /menu and /panel still answer.
+		fallback := msg
+		if fallback.Text == "" && card != nil {
+			fallback.Text = card.RenderText()
+		}
+		if fallback.Text == "" {
+			return err
+		}
+		f.log.Warn("feishu card send failed; falling back to text", "err", err)
+		if textErr := f.Send(ctx, fallback); textErr != nil {
+			return fmt.Errorf("feishu card send: %w; text fallback: %v", err, textErr)
+		}
+		return nil
+	}
 }
 
 // SendWithButtons sends a card with text + a single action row.
@@ -547,10 +565,25 @@ func renderCard(card *channel.Card) map[string]any {
 		case channel.CardDivider:
 			elements = append(elements, map[string]any{"tag": "hr"})
 		case channel.CardActions:
+			// Card JSON 2.0 removed the legacy `action` container. Render
+			// each button row as a column_set so buttons stay side by side.
 			for _, row := range v.Buttons {
+				if len(row) == 0 {
+					continue
+				}
+				columns := make([]map[string]any, 0, len(row))
+				for _, b := range row {
+					columns = append(columns, map[string]any{
+						"tag":            "column",
+						"width":          "auto",
+						"vertical_align": "center",
+						"elements":       []map[string]any{singleBtn(b)},
+					})
+				}
 				elements = append(elements, map[string]any{
-					"tag":     "action",
-					"actions": btnRow(row),
+					"tag":       "column_set",
+					"flex_mode": "flow",
+					"columns":   columns,
 				})
 			}
 		case channel.CardListItem:
@@ -561,12 +594,12 @@ func renderCard(card *channel.Card) map[string]any {
 			})
 		case channel.CardSelect:
 			elements = append(elements, map[string]any{
-				"tag": "action",
-				"actions": []map[string]any{{
-					"tag":         "select_static",
-					"placeholder": map[string]any{"tag": "plain_text", "content": v.Placeholder},
-					"options":     selectOptions(v),
-					"value":       map[string]any{"key": "select"},
+				"tag":         "select_static",
+				"placeholder": map[string]any{"tag": "plain_text", "content": v.Placeholder},
+				"options":     selectOptions(v),
+				"behaviors": []map[string]any{{
+					"type":  "callback",
+					"value": map[string]any{"key": "select"},
 				}},
 			})
 		case channel.CardNote:
@@ -580,14 +613,6 @@ func renderCard(card *channel.Card) map[string]any {
 	return out
 }
 
-func btnRow(row []channel.ButtonOption) []map[string]any {
-	out := make([]map[string]any, 0, len(row))
-	for _, b := range row {
-		out = append(out, singleBtn(b))
-	}
-	return out
-}
-
 func singleBtn(b channel.ButtonOption) map[string]any {
 	t := "default"
 	switch b.Style {
@@ -596,11 +621,15 @@ func singleBtn(b channel.ButtonOption) map[string]any {
 	case "danger":
 		t = "danger"
 	}
+	value := map[string]any{"action": b.Value}
 	return map[string]any{
-		"tag":   "button",
-		"text":  map[string]any{"tag": "plain_text", "content": b.Text},
-		"type":  t,
-		"value": map[string]any{"action": b.Value},
+		"tag":  "button",
+		"text": map[string]any{"tag": "plain_text", "content": b.Text},
+		"type": t,
+		// Card JSON 2.0 uses behaviors for callbacks; keep value too for
+		// compatibility with existing card payload consumers.
+		"behaviors": []map[string]any{{"type": "callback", "value": value}},
+		"value":     value,
 	}
 }
 
