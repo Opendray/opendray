@@ -52,7 +52,7 @@ For HMR-driven frontend work, run the Vite dev server alongside:
 
 ```bash
 cd app/web && pnpm dev          # http://localhost:5173 (proxies /api to :8770)
-go run ./cmd/opendray serve -config ../../config.toml   # in another terminal
+go run ./cmd/opendray serve -config config.toml          # in another terminal, from the repo root
 ```
 
 ## Project Structure

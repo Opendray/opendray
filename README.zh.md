@@ -510,7 +510,7 @@ deploy/         systemd / launchd / LXC units + install scripts
 ```bash
 # dev (hot reload on the React side, separate Go server for the API)
 cd app/web && pnpm dev               # http://localhost:5173
-go run ./cmd/opendray serve -config ../../config.toml   # other terminal
+go run ./cmd/opendray serve -config config.toml   # other terminal, from the repo root
 
 # prod (one binary delivers everything)
 cd app/web && pnpm build              # writes ../../internal/web/dist
