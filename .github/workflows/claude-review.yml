@@ -1,0 +1,67 @@
+name: Claude review
+
+# Reviews every non-draft pull request opened from a branch of this repo
+# and leaves inline comments for correctness bugs, security problems and
+# broken project conventions.
+#
+# Inactive until a repository secret named ANTHROPIC_API_KEY or
+# CLAUDE_CODE_OAUTH_TOKEN exists. Without one, the job logs a notice and
+# passes. Fork PRs are skipped because they don't receive secrets.
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      HAS_CLAUDE_SECRET: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - name: Skip without a Claude secret
+        if: env.HAS_CLAUDE_SECRET != 'true'
+        run: echo "::notice::Claude review skipped. Add ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN as a repository secret to enable it."
+
+      - name: Checkout
+        if: env.HAS_CLAUDE_SECRET == 'true'
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Review
+        if: env.HAS_CLAUDE_SECRET == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          use_sticky_comment: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request's diff. Report only real problems:
+            1. Correctness bugs: wrong logic, unhandled errors, races,
+               nil dereferences, broken edge cases.
+            2. Security: authentication or authorization gaps, injection,
+               secrets in code or logs, unsafe handling of session input.
+            3. Broken conventions: i18n keys missing from en/es/zh or
+               using {{double}} braces, migrations that are not
+               idempotent, spawn flag changes without tests.
+
+            Put each finding in an inline comment on the line it concerns,
+            stating the failure scenario. Skip style preferences and praise.
+            If you find nothing, leave one short comment saying so.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
