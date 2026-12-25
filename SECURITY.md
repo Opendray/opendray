@@ -2,6 +2,10 @@
 
 ## Threat Model
 
+This section is a summary. The full analysis (assets, trust boundaries,
+controls, and known gaps) is in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+This file remains the disclosure policy.
+
 OpenDray spawns pseudo-terminal (PTY) sessions that run AI coding CLIs (Claude
 Code, Codex, Gemini, OpenCode, shell) **with the same privileges as the
 OpenDray process**. A PTY is root-equivalent for the user running the server.
