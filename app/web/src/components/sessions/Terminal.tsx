@@ -398,8 +398,10 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
         // seen keydown). Everything else xterm already forwarded, or the
         // key event path consumed the key before any input event fired.
         if (!ev.composed || !keyDownSeen) return
-        // xterm already sent this key from keydown or keypress.
-        if (sentSinceKeyDown.includes(ev.data)) return
+        // xterm already sent this key from keydown or keypress. Skip even
+        // when the text differs: iOS Smart Punctuation can report ' as ’
+        // for the same keystroke.
+        if (sentSinceKeyDown) return
         // xterm has a second send route this event may still take:
         // CompositionHelper._handleAnyTextareaChanges (armed by a
         // keyCode-229 keydown outside composition) diffs the textarea in
