@@ -349,18 +349,29 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
       // xterm's own keydown handler on the textarea. The other listeners
       // were registered after term.open(), so they run after xterm's.
       let keyDownSeen = false
-      // Text xterm emitted since the current keydown, from its keydown or
-      // keypress handler. On the iOS English keyboard a key such as space
-      // is sent by xterm and then iOS still fires the composed
-      // insertText. Forwarding that event too would type it twice.
+      // Text xterm sent for the current key from its keydown or keypress
+      // handler. On the iOS English keyboard a key such as space is sent
+      // by xterm and then iOS still fires the composed insertText.
+      // Forwarding that event too would type it twice. Only data emitted
+      // in the keydown's own task is recorded (keydown and keypress are
+      // dispatched together), so terminal replies, pastes and this
+      // shim's own deferred sends, which arrive in later tasks, never
+      // count as the key's text.
       let sentSinceKeyDown = ''
+      let recordingKey = false
+      let recordTimer = 0
       const sentSub = term.onData((d) => {
-        if (keyDownSeen) sentSinceKeyDown += d
+        if (recordingKey) sentSinceKeyDown += d
       })
       let compSendTimer = 0
       const onImeKeyDown = () => {
         keyDownSeen = true
         sentSinceKeyDown = ''
+        recordingKey = true
+        window.clearTimeout(recordTimer)
+        recordTimer = window.setTimeout(() => {
+          recordingKey = false
+        }, 0)
       }
       const onImeKeyUp = () => {
         keyDownSeen = false
@@ -445,6 +456,7 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
         for (const id of pendingTimers) window.clearTimeout(id)
         for (const s of pendingSubs) s.dispose()
         sentSub.dispose()
+        window.clearTimeout(recordTimer)
         pendingTimers.length = 0
         pendingSubs.length = 0
         keyHost.removeEventListener('keydown', onImeKeyDown, true)
