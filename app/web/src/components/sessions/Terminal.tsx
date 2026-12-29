@@ -344,13 +344,23 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
       // Mirrors CompositionHelper._isSendingComposition: compositionend
       // fired but its setTimeout(0) hasn't sent the composed text yet.
       let sendingComposition = false
-      // Mirrors CoreBrowserTerminal._keyDownSeen. xterm's own listeners
-      // were registered in term.open() above, so ours run after and both
-      // sides read the same event order.
+      // Mirrors CoreBrowserTerminal._keyDownSeen. The keydown listener
+      // is a capture listener on the terminal element, so it runs before
+      // xterm's own keydown handler on the textarea. The other listeners
+      // were registered after term.open(), so they run after xterm's.
       let keyDownSeen = false
+      // Text xterm emitted since the current keydown, from its keydown or
+      // keypress handler. On the iOS English keyboard a key such as space
+      // is sent by xterm and then iOS still fires the composed
+      // insertText. Forwarding that event too would type it twice.
+      let sentSinceKeyDown = ''
+      const sentSub = term.onData((d) => {
+        if (keyDownSeen) sentSinceKeyDown += d
+      })
       let compSendTimer = 0
       const onImeKeyDown = () => {
         keyDownSeen = true
+        sentSinceKeyDown = ''
       }
       const onImeKeyUp = () => {
         keyDownSeen = false
@@ -388,6 +398,8 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
         // seen keydown). Everything else xterm already forwarded, or the
         // key event path consumed the key before any input event fired.
         if (!ev.composed || !keyDownSeen) return
+        // xterm already sent this key from keydown or keypress.
+        if (sentSinceKeyDown.includes(ev.data)) return
         // xterm has a second send route this event may still take:
         // CompositionHelper._handleAnyTextareaChanges (armed by a
         // keyCode-229 keydown outside composition) diffs the textarea in
@@ -419,7 +431,8 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
           }, 0),
         )
       }
-      ta.addEventListener('keydown', onImeKeyDown)
+      const keyHost = term.element ?? ta
+      keyHost.addEventListener('keydown', onImeKeyDown, true)
       ta.addEventListener('keyup', onImeKeyUp)
       ta.addEventListener('blur', onImeBlur)
       ta.addEventListener('compositionstart', onCompositionStart)
@@ -429,9 +442,10 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
         window.clearTimeout(compSendTimer)
         for (const id of pendingTimers) window.clearTimeout(id)
         for (const s of pendingSubs) s.dispose()
+        sentSub.dispose()
         pendingTimers.length = 0
         pendingSubs.length = 0
-        ta.removeEventListener('keydown', onImeKeyDown)
+        keyHost.removeEventListener('keydown', onImeKeyDown, true)
         ta.removeEventListener('keyup', onImeKeyUp)
         ta.removeEventListener('blur', onImeBlur)
         ta.removeEventListener('compositionstart', onCompositionStart)
