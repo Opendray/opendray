@@ -10,6 +10,15 @@ for the full rationale and what triggers a major bump.
 
 ## [Unreleased]
 
+## [v2.21.2], 2026-12-29
+
+### Fixed
+
+- On iPhone and iPad the web terminal typed every space twice, starting
+  in v2.20.0. The fix for Chinese IME punctuation (#584) re-sent keys
+  that xterm had already sent. It now skips any key xterm sent itself.
+  Chinese IME punctuation still works. (#604)
+
 ## [v2.21.1], 2026-12-24
 
 ### Fixed
