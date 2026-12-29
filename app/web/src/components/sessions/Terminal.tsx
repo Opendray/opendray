@@ -344,13 +344,34 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
       // Mirrors CompositionHelper._isSendingComposition: compositionend
       // fired but its setTimeout(0) hasn't sent the composed text yet.
       let sendingComposition = false
-      // Mirrors CoreBrowserTerminal._keyDownSeen. xterm's own listeners
-      // were registered in term.open() above, so ours run after and both
-      // sides read the same event order.
+      // Mirrors CoreBrowserTerminal._keyDownSeen. The keydown listener
+      // is a capture listener on the terminal element, so it runs before
+      // xterm's own keydown handler on the textarea. The other listeners
+      // were registered after term.open(), so they run after xterm's.
       let keyDownSeen = false
+      // Text xterm sent for the current key from its keydown or keypress
+      // handler. On the iOS English keyboard a key such as space is sent
+      // by xterm and then iOS still fires the composed insertText.
+      // Forwarding that event too would type it twice. Only data emitted
+      // in the keydown's own task is recorded (keydown and keypress are
+      // dispatched together), so terminal replies, pastes and this
+      // shim's own deferred sends, which arrive in later tasks, never
+      // count as the key's text.
+      let sentSinceKeyDown = ''
+      let recordingKey = false
+      let recordTimer = 0
+      const sentSub = term.onData((d) => {
+        if (recordingKey) sentSinceKeyDown += d
+      })
       let compSendTimer = 0
       const onImeKeyDown = () => {
         keyDownSeen = true
+        sentSinceKeyDown = ''
+        recordingKey = true
+        window.clearTimeout(recordTimer)
+        recordTimer = window.setTimeout(() => {
+          recordingKey = false
+        }, 0)
       }
       const onImeKeyUp = () => {
         keyDownSeen = false
@@ -388,6 +409,10 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
         // seen keydown). Everything else xterm already forwarded, or the
         // key event path consumed the key before any input event fired.
         if (!ev.composed || !keyDownSeen) return
+        // xterm already sent this key from keydown or keypress. Skip even
+        // when the text differs: iOS Smart Punctuation can report ' as ’
+        // for the same keystroke.
+        if (sentSinceKeyDown) return
         // xterm has a second send route this event may still take:
         // CompositionHelper._handleAnyTextareaChanges (armed by a
         // keyCode-229 keydown outside composition) diffs the textarea in
@@ -419,7 +444,8 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
           }, 0),
         )
       }
-      ta.addEventListener('keydown', onImeKeyDown)
+      const keyHost = term.element ?? ta
+      keyHost.addEventListener('keydown', onImeKeyDown, true)
       ta.addEventListener('keyup', onImeKeyUp)
       ta.addEventListener('blur', onImeBlur)
       ta.addEventListener('compositionstart', onCompositionStart)
@@ -429,9 +455,11 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
         window.clearTimeout(compSendTimer)
         for (const id of pendingTimers) window.clearTimeout(id)
         for (const s of pendingSubs) s.dispose()
+        sentSub.dispose()
+        window.clearTimeout(recordTimer)
         pendingTimers.length = 0
         pendingSubs.length = 0
-        ta.removeEventListener('keydown', onImeKeyDown)
+        keyHost.removeEventListener('keydown', onImeKeyDown, true)
         ta.removeEventListener('keyup', onImeKeyUp)
         ta.removeEventListener('blur', onImeBlur)
         ta.removeEventListener('compositionstart', onCompositionStart)
