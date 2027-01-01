@@ -358,6 +358,14 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
       // shim's own deferred sends, which arrive in later tasks, never
       // count as the key's text.
       let sentSinceKeyDown = ''
+      // A keypress since the last keydown, mirroring xterm's
+      // _keyPressHandled. Backs up sentSinceKeyDown for browsers that
+      // dispatch keypress in a later task than keydown: the recording
+      // window above closes after the keydown's task, so a space that
+      // xterm sends from keypress in a later task would not be recorded
+      // and the composed insertText would be sent a second time. IME
+      // punctuation arrives with no keypress, so it is unaffected.
+      let keyPressSeen = false
       let recordingKey = false
       let recordTimer = 0
       const sentSub = term.onData((d) => {
@@ -366,12 +374,16 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
       let compSendTimer = 0
       const onImeKeyDown = () => {
         keyDownSeen = true
+        keyPressSeen = false
         sentSinceKeyDown = ''
         recordingKey = true
         window.clearTimeout(recordTimer)
         recordTimer = window.setTimeout(() => {
           recordingKey = false
         }, 0)
+      }
+      const onImeKeyPress = () => {
+        keyPressSeen = true
       }
       const onImeKeyUp = () => {
         keyDownSeen = false
@@ -413,6 +425,8 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
         // when the text differs: iOS Smart Punctuation can report ' as ’
         // for the same keystroke.
         if (sentSinceKeyDown) return
+        // xterm's keypress handler already sent this keystroke's text.
+        if (keyPressSeen) return
         // xterm has a second send route this event may still take:
         // CompositionHelper._handleAnyTextareaChanges (armed by a
         // keyCode-229 keydown outside composition) diffs the textarea in
@@ -446,6 +460,7 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
       }
       const keyHost = term.element ?? ta
       keyHost.addEventListener('keydown', onImeKeyDown, true)
+      ta.addEventListener('keypress', onImeKeyPress)
       ta.addEventListener('keyup', onImeKeyUp)
       ta.addEventListener('blur', onImeBlur)
       ta.addEventListener('compositionstart', onCompositionStart)
@@ -460,6 +475,7 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
         pendingTimers.length = 0
         pendingSubs.length = 0
         keyHost.removeEventListener('keydown', onImeKeyDown, true)
+        ta.removeEventListener('keypress', onImeKeyPress)
         ta.removeEventListener('keyup', onImeKeyUp)
         ta.removeEventListener('blur', onImeBlur)
         ta.removeEventListener('compositionstart', onCompositionStart)
